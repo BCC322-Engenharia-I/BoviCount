@@ -1,12 +1,43 @@
-<h1 align="center"> 🐂 BoviCount </h1>
+<h1 align="center"> BoviCount </h1>
 
 <p align="center">
-  <i>Software desktop de gestão rural para inventário automatizado de gado via Inteligência Artificial.</i>
+  <i>Sistema de gestão de pastos e contagem de gado por foto.</i>
 </p>
 
-O **BoviCount** é um software desktop de gestão rural desenvolvido para automatizar o inventário de gado de maneira não-intrusiva, eliminando a necessidade do estressante e custoso manejo manual dos animais até o curral. Utilizando inteligência artificial e visão computacional por meio do motor OpenCV e de um modelo YOLO pré-treinado, o sistema processa imagens aéreas dos pastos para identificar, demarcar com caixas delimitadoras (*bounding boxes*) e contar automaticamente os animais. O objetivo central da aplicação é garantir a precisão da contagem, reduzir altos custos logísticos e preservar o bem-estar do rebanho, mitigando perdas financeiras decorrentes de furtos ou machucados na pecuária extensiva.
+O **BoviCount** é o trabalho prático da disciplina de Engenharia de Software I. A proposta é ajudar o produtor rural a inventariar o rebanho a partir de fotos dos pastos, sem precisar levar os animais ao curral.
 
-Operando de forma totalmente *offline* para atender à realidade de baixa conectividade nas zonas rurais, o BoviCount armazena seus registros localmente utilizando um banco de dados embutido SQLite. Além do robusto módulo de contagem por IA, a aplicação fornece um ambiente completo de gestão (CRUD) para o controle administrativo de funcionários, pastos e capacidades de lotes. Essa arquitetura permite cruzar os dados de quem operou o sistema com a data, o pasto de origem e a mídia processada, gerando um histórico seguro, exportável em CSV e auditável para os gestores da propriedade.
+A especificação de requisitos descreve um sistema mais amplo, e a implementação é uma versão simplificada dele. Hoje o projeto é uma **aplicação de console em C++17**, com **motor de visão simulado** e **dados mantidos apenas em memória**.
+
+## Estado atual
+
+### O que já funciona
+
+- **Acesso por papel:** Gestor, Funcionário ou Administrador, informando o id do usuário e o id da fazenda.
+- **Pastos:** cadastro, consulta por nome, edição e remoção. Um pasto com contagens salvas não pode ser removido.
+- **Contagem por foto:** validação de arquivos JPG, JPEG e PNG de até 4K UHD (3840 x 2160, em qualquer orientação).
+- **Histórico:** a contagem é salva depois da confirmação do usuário, que pode corrigir o total calculado. A consulta filtra por período, pasto e funcionário.
+- **Erro da contagem:** média da diferença percentual entre o total calculado e o confirmado.
+- **Separação por fazenda:** cada usuário só acessa os pastos e registros da própria fazenda.
+- **Regras próprias no cadastro de pastos:** a interface `Regra<DadosPasto>` permite acrescentar validações em C++. Ainda não é usada pela aplicação, só pelos testes.
+
+### Permissões
+
+| Operação | Gestor | Administrador | Funcionário |
+|---|:---:|:---:|:---:|
+| Cadastrar, editar e remover pastos | sim | sim | não |
+| Consultar pastos | sim | sim | sim |
+| Contar gado por foto | sim | sim | sim |
+| Salvar contagem | sim | sim | sim |
+| Consultar histórico e erro | sim | sim | não |
+
+### Limitações
+
+- **Não há reconhecimento de animais.** O motor é simulado: o usuário informa quantos animais ele deve "detectar".
+- **Não há persistência em disco.** Pastos e histórico são perdidos ao fechar o programa.
+- **Não há interface gráfica.** O uso é pelo menu no terminal.
+- **Não há autenticação.** O login apenas escolhe o papel, sem senha.
+- **A imagem com as marcações não é gerada.** O registro guarda o caminho da foto analisada.
+- **Não há** gestão de funcionários, notificações nem exportação em CSV ou PDF.
 
 ## Como compilar e executar
 
@@ -21,13 +52,39 @@ make run       # executa bin/app
 
 O comando `make` sem argumentos mostra a lista de comandos disponíveis.
 
+### Menu da aplicação
+
+Depois do login, as opções são:
+
+| Opção | Ação |
+|:---:|---|
+| 1 | Trocar de usuário |
+| 2 | Cadastrar pasto |
+| 3 | Consultar pastos |
+| 4 | Editar pasto |
+| 5 | Remover pasto |
+| 6 | Criar imagem de teste |
+| 7 | Contar gado por foto |
+| 8 | Salvar última contagem |
+| 9 | Consultar histórico |
+| 10 | Erro da contagem |
+| 0 | Sair |
+
+Para experimentar sem uma foto real, use a opção 6, que cria um arquivo contendo apenas o cabeçalho de um PNG, e depois a opção 7.
+
 ## Testes
 
 ```bash
 make test-all
 ```
 
-Compila e executa todos os testes: os unitários (um arquivo por classe), os de pasto, histórico e contagem, e os funcionais, que rodam o `bin/app` de verdade. Cada teste imprime `OK` ao passar; se algum falhar, o programa aborta e mostra a linha.
+Compila e executa todos os testes. Se algum falhar, a execução é interrompida e a linha da falha é mostrada.
+
+| Nível | O que cobre |
+|---|---|
+| Unitários | `Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`, `Pasto`, `Registro`, `Retangulo`, `Imagem` e `Contagem` |
+| Por serviço | pastos, histórico e contagem |
+| Funcionais | executam o `bin/app` pela entrada padrão, como um usuário faria |
 
 Também é possível rodar por partes:
 
@@ -40,10 +97,35 @@ make compile-test-contagem  && make run-test-contagem
 make compile-test-funcional && make run-test-funcional
 ```
 
+A integração contínua (GitHub Actions) compila a aplicação e roda esses testes a cada push e pull request.
+
+## Estrutura do projeto
+
+```
+include/        cabeçalhos
+src/            implementação e main.cpp
+  core/         Data, DataHora e os modelos de coleção, iterador, consulta e regra
+  usuario/      Usuario e Sessao
+  pasto/        dados, repositório e serviço de pastos
+  contagem/     Imagem, Retangulo e Contagem
+  contagem_gado/  interface do motor de visão e serviço de contagem
+  historico/    registros, repositório e serviço de histórico
+test/           testes unitários, por serviço e funcionais
+```
+
+Alguns módulos de `core/` e a interface do motor existem só como cabeçalhos, em `include/`.
+
 ## Documentação
 
 ```bash
 make docs
 ```
 
-Gera a documentação Doxygen em HTML (requer o [Doxygen](https://www.doxygen.nl/) instalado). Abra `doc/html/index.html` no navegador.
+Gera a documentação Doxygen em HTML. Requer o [Doxygen](https://www.doxygen.nl/) e o [Graphviz](https://graphviz.org/) (usado nos diagramas). Abra `doc/html/index.html` no navegador.
+
+## Próximos passos
+
+- Separar interfaces das classes concretas e injetar as dependências.
+- Dividir o sistema em camadas e componentes (interface gráfica, lógica de negócio e acesso a dados).
+- Adicionar interface gráfica e persistência em disco.
+- Aplicar novos padrões de projeto (fábricas, Handle-Body, Counted Object e, como bônus, Composite).

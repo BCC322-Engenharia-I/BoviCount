@@ -30,7 +30,13 @@ namespace fs = std::filesystem;
 
 // ---------- Verificacao ----------
 
-// Se a condicao falhar, mostra a linha, a saida do programa e encerra com erro.
+/**
+ * @brief Confere uma condição do teste; se falhar, mostra a linha, a saída do programa e
+ *        encerra com erro.
+ *
+ * @param saida Texto que o programa mostrou, exibido junto da falha para ajudar a depurar.
+ * @param cond  Condição que precisa ser verdadeira.
+ */
 #define EXIGE(saida, cond)                                                       \
     do {                                                                         \
         if (!(cond)) {                                                           \
@@ -41,6 +47,12 @@ namespace fs = std::filesystem;
         }                                                                        \
     } while (0)
 
+/**
+ * @brief Executa uma função de teste e imprime o nome dela seguido de OK quando termina sem
+ *        falhar.
+ *
+ * @param teste Nome da função de teste, sem parênteses.
+ */
 #define RODAR(teste)                                                             \
     do {                                                                         \
         teste();                                                                 \
@@ -49,38 +61,89 @@ namespace fs = std::filesystem;
 
 // ---------- Constantes da interface ----------
 
+/** @brief Opção 1 da tela de login: papel Gestor. */
 static const int GESTOR = 1;
+/** @brief Opção 2 da tela de login: papel Funcionário. */
 static const int FUNCIONARIO = 2;
+/** @brief Opção 3 da tela de login: papel Administrador. */
 static const int ADMINISTRADOR = 3;
 
+/**
+ * @brief Pergunta da busca por nome em Consultar pastos; a lista de pastos aparece logo depois
+ *        dela.
+ */
 static const char* const PROMPT_BUSCA = "Buscar pelo nome (vazio = todos): ";
+/**
+ * @brief Última pergunta do filtro do histórico e do erro (id do funcionário); a resposta da
+ *        consulta aparece logo depois dela.
+ */
 static const char* const PROMPT_FUNC = "Id do funcionario (0 = todos): ";
+/** @brief Título do menu principal; marca onde termina a resposta de uma operação. */
 static const char* const CABECALHO_MENU = "===== BOVICOUNT =====";
 
+/**
+ * @brief Período de datas digitado nos filtros do histórico e do erro (dia, mês e ano, inicial
+ *        e final).
+ */
 struct Periodo {
     int di, mi, ai;  // dia, mes e ano iniciais
     int df, mf, af;  // dia, mes e ano finais
 };
-// O historico carimba a data de hoje; por isso os testes usam um periodo amplo.
+/**
+ * @brief Período amplo (2000 a 2999) que inclui a data de hoje.
+ *
+ * O histórico carimba a data atual de cada contagem; por isso os testes usam um período amplo e
+ * não dependem do dia em que rodam.
+ */
 static const Periodo TODO_PERIODO = {1, 1, 2000, 31, 12, 2999};
+/**
+ * @brief Período que não inclui a data de hoje (todo o ano de 2020), usado em consultas sem
+ *        resultado.
+ */
 static const Periodo ANO_2020 = {1, 1, 2020, 31, 12, 2020};
 
 // ---------- Arquivos de apoio ----------
 
+/**
+ * @brief Pasta temporária onde o teste cria as fotos, o roteiro de entrada e a saída do
+ *        programa.
+ *
+ * @return Caminho da pasta temporária.
+ */
 static fs::path pasta() {
     return fs::temp_directory_path() / "bovicount_test_funcional";
 }
 
+/**
+ * @brief Monta o caminho completo de um arquivo dentro da pasta temporária.
+ *
+ * @param nome Nome do arquivo.
+ * @return Caminho completo do arquivo.
+ */
 static std::string foto(const std::string& nome) {
     return (pasta() / nome).string();
 }
 
+/**
+ * @brief Grava bytes crus em um arquivo.
+ *
+ * @param arquivo Caminho do arquivo a criar.
+ * @param b       Bytes a gravar.
+ */
 static void escreverBytes(const std::string& arquivo, const std::vector<unsigned char>& b) {
     std::ofstream saida(arquivo, std::ios::binary);
     saida.write(reinterpret_cast<const char*>(b.data()), static_cast<std::streamsize>(b.size()));
 }
 
-// Arquivo com cabecalho JPEG valido (SOI + SOF0) nas dimensoes dadas.
+/**
+ * @brief Cria um arquivo só com cabeçalho JPEG válido (SOI + SOF0) nas dimensões dadas.
+ *
+ * Serve para testar o formato e o limite de 4K sem precisar de uma foto real.
+ *
+ * @param arquivo Caminho do arquivo a criar.
+ * @param largura Largura em pixels.
+ * @param altura  Altura em pixels.
+ */
 static void criarJPEG(const std::string& arquivo, std::uint16_t largura, std::uint16_t altura) {
     std::vector<unsigned char> b = {0xFF, 0xD8, 0xFF, 0xC0, 0x00, 17, 8};
     b.push_back(static_cast<unsigned char>(altura >> 8));
@@ -92,7 +155,12 @@ static void criarJPEG(const std::string& arquivo, std::uint16_t largura, std::ui
     escreverBytes(arquivo, b);
 }
 
-// Arquivo qualquer com o texto dado (formato errado, cabecalho invalido etc.).
+/**
+ * @brief Cria um arquivo com o texto dado, para simular formato errado ou cabeçalho inválido.
+ *
+ * @param arquivo Caminho do arquivo a criar.
+ * @param texto   Conteúdo do arquivo.
+ */
 static void criarTexto(const std::string& arquivo, const std::string& texto) {
     std::ofstream saida(arquivo, std::ios::binary);
     saida << texto;
@@ -100,10 +168,24 @@ static void criarTexto(const std::string& arquivo, const std::string& texto) {
 
 // ---------- Analise da saida ----------
 
+/**
+ * @brief Diz se um texto contém um trecho.
+ *
+ * @param s      Texto onde procurar.
+ * @param trecho Trecho procurado.
+ * @return @c true se o trecho aparece.
+ */
 static bool contem(const std::string& s, const std::string& trecho) {
     return s.find(trecho) != std::string::npos;
 }
 
+/**
+ * @brief Conta quantas vezes um trecho aparece em um texto, sem sobreposição.
+ *
+ * @param s      Texto onde procurar.
+ * @param trecho Trecho procurado.
+ * @return Número de ocorrências.
+ */
 static int ocorrencias(const std::string& s, const std::string& trecho) {
     int n = 0;
     for (std::size_t p = s.find(trecho); p != std::string::npos; p = s.find(trecho, p + trecho.size())) {
@@ -112,7 +194,14 @@ static int ocorrencias(const std::string& s, const std::string& trecho) {
     return n;
 }
 
-// Sequencia de respostas ">> OK" (true) e ">> RECUSADO" (false), na ordem em que apareceram.
+/**
+ * @brief Lista as respostas de sucesso e de recusa do sistema, na ordem em que apareceram.
+ *
+ * Cada resposta OK vira @c true e cada resposta RECUSADO vira @c false.
+ *
+ * @param s Saída completa do programa.
+ * @return Sequência de respostas.
+ */
 static std::vector<bool> resultados(const std::string& s) {
     std::vector<bool> r;
     std::size_t p = 0;
@@ -131,8 +220,17 @@ static std::vector<bool> resultados(const std::string& s) {
     return r;
 }
 
-// Texto que o sistema mostrou depois da n-esima vez que fez a pergunta 'prompt'
-// (indice -1 = a ultima), ate o proximo menu. Isola a resposta de uma consulta.
+/**
+ * @brief Isola a resposta de uma consulta: devolve o texto mostrado depois da n-ésima vez que o
+ *        sistema fez a pergunta, até o próximo menu.
+ *
+ * Falha o teste se a pergunta não aparecer na saída.
+ *
+ * @param s      Saída completa do programa.
+ * @param prompt Texto da pergunta.
+ * @param indice Qual ocorrência da pergunta usar (0 é a primeira); -1 usa a última.
+ * @return Trecho entre a pergunta e o próximo menu.
+ */
 static std::string aposPrompt(const std::string& s, const std::string& prompt, int indice = -1) {
     std::vector<std::size_t> pos;
     for (std::size_t p = s.find(prompt); p != std::string::npos; p = s.find(prompt, p + prompt.size())) {
@@ -146,6 +244,12 @@ static std::string aposPrompt(const std::string& s, const std::string& prompt, i
     return s.substr(ini, fim == std::string::npos ? std::string::npos : fim - ini);
 }
 
+/**
+ * @brief Lê da saída o tempo de análise informado depois de uma contagem.
+ *
+ * @param s Saída completa do programa.
+ * @return Tempo de análise em segundos.
+ */
 static double tempoDeAnalise(const std::string& s) {
     const std::string chave = "Tempo de analise: ";
     const std::size_t p = s.find(chave);
@@ -155,68 +259,181 @@ static double tempoDeAnalise(const std::string& s) {
 
 // ---------- Roteiro: o que o "usuario" digita ----------
 
+/**
+ * @brief Monta e executa a sequência de respostas que o usuário digitaria no menu do programa.
+ *
+ * Cada método corresponde a uma opção do menu e devolve o próprio Roteiro, para encadear as
+ * chamadas. O método executar() roda o bin/app com essa entrada e devolve tudo o que ele
+ * mostrou.
+ */
 class Roteiro {
 private:
+    /** @brief Respostas que serão enviadas ao programa, uma por linha. */
     std::vector<std::string> linhas;
 
 public:
+    /**
+     * @brief Acrescenta uma resposta de texto.
+     *
+     * @param texto Texto digitado.
+     * @return O próprio roteiro.
+     */
     Roteiro& linha(const std::string& texto) { linhas.push_back(texto); return *this; }
+    /**
+     * @brief Acrescenta uma resposta numérica.
+     *
+     * @param numero Número digitado.
+     * @return O próprio roteiro.
+     */
     Roteiro& linha(int numero) { return linha(std::to_string(numero)); }
 
-    // Tela de login (papel, id do usuario e id da fazenda).
+    /**
+     * @brief Tela de login: papel, id do usuário e id da fazenda.
+     *
+     * @param papel   Opção do papel (GESTOR, FUNCIONARIO ou ADMINISTRADOR).
+     * @param id      Id do usuário.
+     * @param fazenda Id da fazenda.
+     * @return O próprio roteiro.
+     */
     Roteiro& login(int papel, int id, int fazenda) {
         return linha(papel).linha(id).linha(fazenda);
     }
-    // Menu 1: trocar de usuario.
+    /**
+     * @brief Menu 1: trocar de usuário.
+     *
+     * @param papel   Opção do novo papel.
+     * @param id      Id do novo usuário.
+     * @param fazenda Id da fazenda.
+     * @return O próprio roteiro.
+     */
     Roteiro& trocarUsuario(int papel, int id, int fazenda) {
         return linha(1).login(papel, id, fazenda);
     }
-    // Menu 2: cadastrar pasto.
+    /**
+     * @brief Menu 2: cadastrar pasto.
+     *
+     * @param nome       Nome do pasto.
+     * @param local      Localização do pasto.
+     * @param capacidade Capacidade do pasto.
+     * @return O próprio roteiro.
+     */
     Roteiro& cadastrarPasto(const std::string& nome, const std::string& local, int capacidade) {
         return linha(2).linha(nome).linha(local).linha(capacidade);
     }
-    // Menu 3: consultar pastos.
+    /**
+     * @brief Menu 3: consultar pastos.
+     *
+     * @param busca Trecho do nome a procurar; vazio mostra todos.
+     * @return O próprio roteiro.
+     */
     Roteiro& consultarPastos(const std::string& busca = "") {
         return linha(3).linha(busca);
     }
-    // Menu 4: editar pasto.
+    /**
+     * @brief Menu 4: editar pasto.
+     *
+     * @param id         Id do pasto a editar.
+     * @param nome       Novo nome.
+     * @param local      Nova localização.
+     * @param capacidade Nova capacidade.
+     * @return O próprio roteiro.
+     */
     Roteiro& editarPasto(int id, const std::string& nome, const std::string& local, int capacidade) {
         return linha(4).linha(id).linha(nome).linha(local).linha(capacidade);
     }
-    // Menu 5: remover pasto.
+    /**
+     * @brief Menu 5: remover pasto.
+     *
+     * @param id Id do pasto a remover.
+     * @return O próprio roteiro.
+     */
     Roteiro& removerPasto(int id) {
         return linha(5).linha(id);
     }
-    // Menu 6: criar uma imagem de teste (PNG com cabecalho valido).
+    /**
+     * @brief Menu 6: criar uma imagem de teste (PNG com cabeçalho válido).
+     *
+     * @param arquivo Caminho do arquivo a criar.
+     * @param largura Largura em pixels.
+     * @param altura  Altura em pixels.
+     * @return O próprio roteiro.
+     */
     Roteiro& criarImagem(const std::string& arquivo, int largura, int altura) {
         return linha(6).linha(arquivo).linha(largura).linha(altura);
     }
-    // Menu 7: contar o gado por foto (o motor simulado "detecta" 'animais').
+    /**
+     * @brief Menu 7: contar o gado por foto; o motor simulado detecta o número de animais
+     *        informado.
+     *
+     * @param caminho Caminho da foto.
+     * @param animais Quantos animais o motor simulado deve detectar.
+     * @return O próprio roteiro.
+     */
     Roteiro& contar(const std::string& caminho, int animais) {
         return linha(7).linha(caminho).linha(animais);
     }
-    // Menu 8: salvar a ultima contagem.
+    /**
+     * @brief Menu 8: salvar a última contagem.
+     *
+     * @param idPasto    Id do pasto contado.
+     * @param confirmado Total confirmado pelo usuário.
+     * @param confirma   @c true confirma o salvamento; @c false cancela.
+     * @return O próprio roteiro.
+     */
     Roteiro& salvar(int idPasto, int confirmado, bool confirma = true) {
         return linha(8).linha(idPasto).linha(confirmado).linha(confirma ? "s" : "n");
     }
-    // Menu 8 sem ter contado antes (o sistema nao pergunta nada).
+    /**
+     * @brief Menu 8 sem ter contado antes: o sistema avisa e não pergunta mais nada.
+     *
+     * @return O próprio roteiro.
+     */
     Roteiro& salvarSemContagem() { return linha(8); }
-    // Conta uma foto nova (PNG 1920x1080) e salva a contagem.
+    /**
+     * @brief Conta uma foto nova (PNG 1920x1080) e salva a contagem.
+     *
+     * @param nomeFoto   Nome do arquivo da foto na pasta temporária.
+     * @param animais    Quantos animais o motor simulado detecta.
+     * @param idPasto    Id do pasto contado.
+     * @param confirmado Total confirmado pelo usuário.
+     * @return O próprio roteiro.
+     */
     Roteiro& contagemSalva(const std::string& nomeFoto, int animais, int idPasto, int confirmado) {
         return criarImagem(foto(nomeFoto), 1920, 1080)
               .contar(foto(nomeFoto), animais)
               .salvar(idPasto, confirmado);
     }
-    // Menu 9: consultar historico.
+    /**
+     * @brief Menu 9: consultar o histórico.
+     *
+     * @param p          Período da consulta.
+     * @param idPasto    Id do pasto; 0 mostra todos.
+     * @param idOperador Id do funcionário; 0 mostra todos.
+     * @return O próprio roteiro.
+     */
     Roteiro& historico(const Periodo& p, int idPasto = 0, int idOperador = 0) {
         return linha(9).filtro(p, idPasto, idOperador);
     }
-    // Menu 10: erro da contagem.
+    /**
+     * @brief Menu 10: erro da contagem.
+     *
+     * @param p          Período do cálculo.
+     * @param idPasto    Id do pasto; 0 considera todos.
+     * @param idOperador Id do funcionário; 0 considera todos.
+     * @return O próprio roteiro.
+     */
     Roteiro& erro(const Periodo& p, int idPasto = 0, int idOperador = 0) {
         return linha(10).filtro(p, idPasto, idOperador);
     }
 
-    // Executa o programa com o roteiro e devolve tudo o que ele mostrou.
+    /**
+     * @brief Executa o programa com o roteiro e devolve tudo o que ele mostrou.
+     *
+     * Sempre acrescenta a opção 0 no fim, para encerrar o programa. Falha o teste se o programa não
+     * terminar normalmente: isso indica que o roteiro saiu de sincronia com o menu.
+     *
+     * @return Saída completa do programa.
+     */
     std::string executar() {
         linhas.push_back("0");  // sempre encerra o programa no fim
 
@@ -243,6 +460,14 @@ public:
     }
 
 private:
+    /**
+     * @brief Digita o filtro de período, pasto e funcionário usado pelo histórico e pelo erro.
+     *
+     * @param p          Período.
+     * @param idPasto    Id do pasto; 0 para todos.
+     * @param idOperador Id do funcionário; 0 para todos.
+     * @return O próprio roteiro.
+     */
     Roteiro& filtro(const Periodo& p, int idPasto, int idOperador) {
         return linha(p.di).linha(p.mi).linha(p.ai)
               .linha(p.df).linha(p.mf).linha(p.af)
@@ -250,19 +475,30 @@ private:
     }
 };
 
-// Gestor (id 1, fazenda 1) com o "Pasto Fundo" (id 1) ja cadastrado.
+/**
+ * @brief Roteiro inicial: Gestor (id 1, fazenda 1) com o Pasto Fundo (id 1) já cadastrado.
+ *
+ * @return Roteiro pronto para receber as próximas ações.
+ */
 static Roteiro comPastoFundo() {
     Roteiro r;
     r.login(GESTOR, 1, 1).cadastrarPasto("Pasto Fundo", "Divisa Norte", 200);
     return r;
 }
 
+/** @brief Sequência esperada de respostas: @c true para OK e @c false para RECUSADO. */
 typedef std::vector<bool> Resp;
 
 // =====================================================================
 // RF-00  Acesso ao sistema e navegacao (login, troca de usuario, menu)
 // =====================================================================
 
+/**
+ * @brief Login e troca de usuário pelo menu.
+ *
+ * Opções de papel inválidas fazem o sistema perguntar de novo (quatro perguntas no total).
+ * Depois confere o usuário mostrado ao logar como Funcionário e ao trocar para Gestor.
+ */
 static void teste_acesso_login_e_troca_de_usuario() {
     Roteiro r;
     r.linha(7).linha(0)                 // opcoes de papel invalidas: o sistema pergunta de novo
@@ -276,6 +512,10 @@ static void teste_acesso_login_e_troca_de_usuario() {
     EXIGE(s, ocorrencias(s, "Escolha o papel: ") == 4);
 }
 
+/**
+ * @brief Opção inexistente no menu (99): o sistema avisa que a opção é inválida e continua
+ *        funcionando.
+ */
 static void teste_acesso_opcao_invalida_do_menu() {
     Roteiro r;
     r.login(GESTOR, 1, 1).linha(99);
@@ -287,7 +527,12 @@ static void teste_acesso_opcao_invalida_do_menu() {
 // RF-01  Cadastrar pasto/lote  (4.1)
 // =====================================================================
 
-// Cenario 1
+/**
+ * @brief Cenário 1 de 4.1: o Gestor cadastra o Pasto Fundo.
+ *
+ * Confere que o cadastro é aceito e que o pasto aparece na consulta com id, nome, localização e
+ * capacidade.
+ */
 static void teste_cadastrar_pasto_principal() {
     Roteiro r = comPastoFundo();
     r.consultarPastos();
@@ -298,7 +543,12 @@ static void teste_cadastrar_pasto_principal() {
     EXIGE(s, contem(lista, "[1] Pasto Fundo | Divisa Norte | capacidade 200"));
 }
 
-// Cenario 2: nome repetido, capacidade invalida e campos vazios
+/**
+ * @brief Cenário 2 de 4.1: cadastros inválidos são recusados.
+ *
+ * Cobre nome repetido, capacidade 0, capacidade negativa, texto não numérico (lido como 0),
+ * nome só com espaços e localização vazia. Confere que só o primeiro pasto existe na consulta.
+ */
 static void teste_cadastrar_pasto_recusas() {
     Roteiro r = comPastoFundo();
     r.cadastrarPasto("Pasto Fundo", "Outro Lugar", 100)  // nome repetido
@@ -315,7 +565,12 @@ static void teste_cadastrar_pasto_recusas() {
     EXIGE(s, ocorrencias(lista, " | capacidade ") == 1);  // nada novo foi criado
 }
 
-// O nome so precisa ser unico dentro da fazenda
+/**
+ * @brief O nome do pasto só precisa ser único dentro da fazenda.
+ *
+ * Um Gestor da fazenda 2 cadastra outro Pasto Fundo com sucesso, e a consulta dele mostra só o
+ * pasto da própria fazenda.
+ */
 static void teste_cadastrar_pasto_nome_em_outra_fazenda() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(GESTOR, 9, 2)
@@ -330,7 +585,11 @@ static void teste_cadastrar_pasto_nome_em_outra_fazenda() {
     EXIGE(s, !contem(lista, "Divisa Norte"));
 }
 
-// Cenario 5: Funcionario nao cadastra, mas consulta normalmente
+/**
+ * @brief Cenário 5 de 4.1: o Funcionário não cadastra pasto, mas consulta normalmente.
+ *
+ * Confere a recusa do cadastro e que a consulta continua mostrando só o Pasto Fundo.
+ */
 static void teste_cadastrar_pasto_funcionario_recusado() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
@@ -344,7 +603,7 @@ static void teste_cadastrar_pasto_funcionario_recusado() {
     EXIGE(s, contem(lista, "Pasto Fundo"));
 }
 
-// O Administrador faz o mesmo que o Gestor
+/** @brief O Administrador cadastra pastos como o Gestor. */
 static void teste_cadastrar_pasto_administrador() {
     Roteiro r;
     r.login(ADMINISTRADOR, 2, 1).cadastrarPasto("Pasto A", "Sede", 50).consultarPastos();
@@ -358,6 +617,12 @@ static void teste_cadastrar_pasto_administrador() {
 // RF-02  Consultar pastos/lotes
 // =====================================================================
 
+/**
+ * @brief Busca de pastos pelo nome.
+ *
+ * Confere a lista completa com o filtro vazio, o nome exato, a busca parcial sem diferenciar
+ * maiúsculas e a mensagem de nenhum pasto encontrado quando nada combina.
+ */
 static void teste_consultar_pastos_busca_por_nome() {
     Roteiro r = comPastoFundo();
     r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120)
@@ -380,6 +645,11 @@ static void teste_consultar_pastos_busca_por_nome() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_BUSCA, 3), "(nenhum pasto encontrado)"));
 }
 
+/**
+ * @brief Cada usuário vê apenas os pastos da própria fazenda.
+ *
+ * O Gestor da fazenda 2 vê só o Pasto Alheio e o Funcionário da fazenda 1 vê só o Pasto Fundo.
+ */
 static void teste_consultar_pastos_so_da_propria_fazenda() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(GESTOR, 9, 2)
@@ -399,6 +669,7 @@ static void teste_consultar_pastos_so_da_propria_fazenda() {
     EXIGE(s, !contem(fazenda1, "Pasto Alheio"));
 }
 
+/** @brief Fazenda sem pastos: a consulta mostra a mensagem de nenhum pasto encontrado. */
 static void teste_consultar_pastos_fazenda_sem_pastos() {
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1).consultarPastos();
@@ -410,7 +681,13 @@ static void teste_consultar_pastos_fazenda_sem_pastos() {
 // RF-03  Editar pasto/lote
 // =====================================================================
 
-// Cenario 3 e recusas de edicao
+/**
+ * @brief Cenário 3 de 4.1 e recusas de edição.
+ *
+ * A edição da capacidade é aceita (o próprio nome não conta como repetido). Confere as recusas
+ * para capacidade 0, nome de outro pasto, nome vazio, localização vazia e pasto inexistente; o
+ * pasto continua com a capacidade 250.
+ */
 static void teste_editar_pasto() {
     Roteiro r = comPastoFundo();
     r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120)
@@ -429,6 +706,10 @@ static void teste_editar_pasto() {
     EXIGE(s, contem(lista, "Pasto Fundo | Divisa Norte | capacidade 250"));  // continua com 250
 }
 
+/**
+ * @brief Edição do nome e da localização: o pasto 1 passa a ser Pasto Grande, em Divisa Sul, e
+ *        o nome antigo some da consulta.
+ */
 static void teste_editar_pasto_nome_e_localizacao() {
     Roteiro r = comPastoFundo();
     r.editarPasto(1, "Pasto Grande", "Divisa Sul", 300).consultarPastos();
@@ -440,6 +721,12 @@ static void teste_editar_pasto_nome_e_localizacao() {
     EXIGE(s, !contem(lista, "Pasto Fundo"));
 }
 
+/**
+ * @brief A edição é recusada para o Gestor de outra fazenda e para o Funcionário (sem
+ *        permissão).
+ *
+ * O pasto continua com os dados originais.
+ */
 static void teste_editar_pasto_de_outra_fazenda_e_funcionario() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(GESTOR, 9, 2).editarPasto(1, "Pasto Fundo", "Norte", 999)  // outra fazenda
@@ -455,7 +742,12 @@ static void teste_editar_pasto_de_outra_fazenda_e_funcionario() {
 // RF-04  Remover pasto/lote
 // =====================================================================
 
-// Cenario 4: pasto com contagem salva nao pode ser removido
+/**
+ * @brief Cenário 4 de 4.1: pasto com contagem salva não pode ser removido.
+ *
+ * Confere a recusa ao remover o Pasto Fundo (tem contagem), o sucesso ao remover o Pasto Brejo
+ * (sem contagens) e a recusa ao remover de novo e ao remover um id inexistente.
+ */
 static void teste_remover_pasto() {
     Roteiro r = comPastoFundo();
     r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120)
@@ -475,6 +767,10 @@ static void teste_remover_pasto() {
     EXIGE(s, !contem(lista, "Pasto Brejo"));
 }
 
+/**
+ * @brief A remoção é recusada para o Funcionário e para o Gestor de outra fazenda; o pasto
+ *        continua cadastrado.
+ */
 static void teste_remover_pasto_sem_permissao_ou_de_outra_fazenda() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1).removerPasto(1)
@@ -486,6 +782,7 @@ static void teste_remover_pasto_sem_permissao_ou_de_outra_fazenda() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_BUSCA), "Pasto Fundo"));
 }
 
+/** @brief O Administrador remove pastos como o Gestor. */
 static void teste_remover_pasto_administrador() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(ADMINISTRADOR, 2, 1).removerPasto(1).consultarPastos();
@@ -499,7 +796,13 @@ static void teste_remover_pasto_administrador() {
 // RF-05  Contar o gado por foto  (4.2)
 // =====================================================================
 
-// Cenario 1 + indicador 2 + nada e salvo ainda
+/**
+ * @brief Cenário 1 de 4.2 e indicador 2 de 1.1: o Funcionário envia a foto e o sistema marca
+ *        185 animais.
+ *
+ * Confere o sucesso, o total mostrado, o aviso de que nada foi salvo ainda e o tempo de análise
+ * de até 30 segundos.
+ */
 static void teste_contar_foto_principal() {
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1)
@@ -513,7 +816,11 @@ static void teste_contar_foto_principal() {
     EXIGE(s, tempoDeAnalise(s) <= 30.0);
 }
 
-// Formatos aceitos: png, jpg e jpeg (sem diferenciar maiusculas)
+/**
+ * @brief Formatos aceitos: jpg, jpeg e png, sem diferenciar maiúsculas.
+ *
+ * As cinco fotos (a.jpg, b.jpeg, c.JPG, d.png e e.PNG) são aceitas.
+ */
 static void teste_contar_formatos_aceitos() {
     criarJPEG(foto("a.jpg"), 100, 100);
     criarJPEG(foto("b.jpeg"), 100, 100);
@@ -533,7 +840,11 @@ static void teste_contar_formatos_aceitos() {
     EXIGE(s, resultados(s) == Resp({true, true, true, true, true}));
 }
 
-// Cenario 2: formato nao aceito
+/**
+ * @brief Cenário 2 de 4.2: formato não aceito.
+ *
+ * Pdf, bmp, gif e arquivo sem extensão são recusados e nenhuma contagem é mostrada.
+ */
 static void teste_contar_formato_recusado() {
     criarTexto(foto("relatorio.pdf"), "%PDF-1.4");
     criarTexto(foto("foto.bmp"), "BM");
@@ -552,6 +863,12 @@ static void teste_contar_formato_recusado() {
     EXIGE(s, !contem(s, "Animais marcados"));
 }
 
+/**
+ * @brief Arquivos que não são uma imagem válida são recusados.
+ *
+ * Cobre arquivo inexistente, caminho vazio, conteúdo que não é imagem, arquivo vazio e uma
+ * pasta com nome terminado em png.
+ */
 static void teste_contar_arquivo_inexistente_ou_invalido() {
     criarTexto(foto("falso.png"), "isto nao e uma imagem");
     criarTexto(foto("vazio.png"), "");
@@ -570,7 +887,11 @@ static void teste_contar_arquivo_inexistente_ou_invalido() {
     EXIGE(s, !contem(s, "Animais marcados"));
 }
 
-// Limite de 4K: ate 3840x2160 (ou 2160x3840)
+/**
+ * @brief Limite de 4K: aceita até 3840x2160 (inclusive 2160x3840, em retrato).
+ *
+ * Recusa largura 3841, altura 2161 e imagem 8K; só as duas primeiras contagens são aceitas.
+ */
 static void teste_contar_limite_4k() {
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1)
@@ -590,7 +911,7 @@ static void teste_contar_limite_4k() {
     EXIGE(s, ocorrencias(s, "Animais marcados: 10") == 2);
 }
 
-// Cenario 3: pasto sem animais mostra total 0 (resultado valido)
+/** @brief Cenário 3 de 4.2: pasto sem animais mostra total 0, um resultado válido. */
 static void teste_contar_foto_sem_animais() {
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1)
@@ -602,7 +923,7 @@ static void teste_contar_foto_sem_animais() {
     EXIGE(s, contem(s, "Animais marcados: 0"));
 }
 
-// Funcionario, Gestor e Administrador podem contar
+/** @brief Funcionário, Gestor e Administrador podem contar o gado (40, 41 e 42 animais). */
 static void teste_contar_todos_os_perfis() {
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1).criarImagem(foto("perfis.png"), 800, 600).contar(foto("perfis.png"), 40)
@@ -616,7 +937,12 @@ static void teste_contar_todos_os_perfis() {
     EXIGE(s, contem(s, "Animais marcados: 42"));
 }
 
-// Uma contagem recusada nao altera a ultima contagem valida
+/**
+ * @brief Uma contagem recusada não altera a última contagem válida.
+ *
+ * Conta 185 animais, tenta contar um pdf (recusado) e confere que o registro salvo depois
+ * continua com 185 calculados.
+ */
 static void teste_contar_recusa_preserva_contagem_anterior() {
     criarTexto(foto("relatorio2.pdf"), "%PDF-1.4");
 
@@ -635,7 +961,11 @@ static void teste_contar_recusa_preserva_contagem_anterior() {
 // RF-06  Salvar a contagem  (4.3)
 // =====================================================================
 
-// Cenario 1: Funcionario Joao salva 185 contados e 185 confirmados
+/**
+ * @brief Cenário 1 de 4.3: o Funcionário João salva 185 contados e 185 confirmados.
+ *
+ * Confere o registro salvo e que o histórico do Gestor mostra operador, pasto, totais e foto.
+ */
 static void teste_salvar_contagem_principal() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
@@ -654,7 +984,11 @@ static void teste_salvar_contagem_principal() {
                           + foto("vistoria_20261006_pasto1.png")));
 }
 
-// Cenario 2: o usuario corrige o total
+/**
+ * @brief Cenário 2 de 4.3: o usuário corrige o total.
+ *
+ * O sistema contou 180, o usuário confirma 200 e o registro guarda os dois valores.
+ */
 static void teste_salvar_contagem_com_correcao() {
     Roteiro r = comPastoFundo();
     r.contagemSalva("correcao.png", 180, 1, 200);
@@ -664,7 +998,12 @@ static void teste_salvar_contagem_com_correcao() {
     EXIGE(s, contem(s, "Registro 1 salvo: calculado 180, confirmado 200"));
 }
 
-// Cenario 3 e demais recusas: nada e salvo e o pasto continua removivel
+/**
+ * @brief Cenário 3 de 4.3 e demais recusas: nada é salvo.
+ *
+ * Cobre pasto inexistente, pasto de outra fazenda e total confirmado negativo. Confere que o
+ * histórico continua vazio e que as recusas não impedem a remoção do pasto.
+ */
 static void teste_salvar_contagem_recusas() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(GESTOR, 9, 2).cadastrarPasto("Pasto Alheio", "Longe", 80)   // pasto 2, da fazenda 2
@@ -683,6 +1022,10 @@ static void teste_salvar_contagem_recusas() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), "(nenhuma contagem encontrada ou sem permissao)"));
 }
 
+/**
+ * @brief Salvamento cancelado pelo usuário na confirmação: nada é salvo e o histórico fica
+ *        vazio.
+ */
 static void teste_salvar_contagem_cancelada() {
     Roteiro r = comPastoFundo();
     r.criarImagem(foto("cancelar.png"), 800, 600)
@@ -696,6 +1039,10 @@ static void teste_salvar_contagem_cancelada() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), "(nenhuma contagem encontrada ou sem permissao)"));
 }
 
+/**
+ * @brief Salvar sem ter contado antes: o sistema avisa que não há contagem para salvar e não
+ *        pergunta mais nada.
+ */
 static void teste_salvar_sem_ter_contado() {
     Roteiro r = comPastoFundo();
     r.salvarSemContagem();
@@ -705,7 +1052,7 @@ static void teste_salvar_sem_ter_contado() {
     EXIGE(s, resultados(s) == Resp({true}));
 }
 
-// Foto sem animais: total 0 e valido e pode ser salvo
+/** @brief Foto sem animais: o total 0 é válido e pode ser salvo (calculado 0 e confirmado 0). */
 static void teste_salvar_contagem_zero() {
     Roteiro r = comPastoFundo();
     r.contagemSalva("zero.png", 0, 1, 0);
@@ -715,7 +1062,11 @@ static void teste_salvar_contagem_zero() {
     EXIGE(s, contem(s, "Registro 1 salvo: calculado 0, confirmado 0"));
 }
 
-// Gestor e Administrador tambem salvam; o operador registrado e quem esta logado
+/**
+ * @brief Gestor e Administrador também salvam contagens.
+ *
+ * O operador registrado no histórico é quem está logado (ids 1 e 2).
+ */
 static void teste_salvar_gestor_e_administrador() {
     Roteiro r = comPastoFundo();
     r.contagemSalva("g.png", 10, 1, 10)
@@ -734,7 +1085,11 @@ static void teste_salvar_gestor_e_administrador() {
 // RF-07  Consultar o historico e o erro da contagem  (4.4)
 // =====================================================================
 
-// Cenario 1: 185/185 e 180/200 resultam em erro de 5%
+/**
+ * @brief Cenário 1 de 4.4: as contagens 185/185 e 180/200 resultam em erro médio de 5%.
+ *
+ * O Gestor vê os dois registros do Funcionário 5 no histórico e o erro mostrado é 5%.
+ */
 static void teste_historico_e_erro_principal() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
@@ -753,7 +1108,11 @@ static void teste_historico_e_erro_principal() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Erro medio da contagem: 5%"));
 }
 
-// Cenario 2: o Funcionario nao ve nenhuma informacao
+/**
+ * @brief Cenário 2 de 4.4: o Funcionário não vê nenhuma informação.
+ *
+ * O histórico vem vazio e o erro não é calculado.
+ */
 static void teste_historico_funcionario_nao_consulta() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
@@ -768,7 +1127,10 @@ static void teste_historico_funcionario_nao_consulta() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Nao foi possivel calcular"));
 }
 
-// Cenario 3: sem contagens no periodo, lista vazia e erro nao calculado
+/**
+ * @brief Cenário 3 de 4.4: sem contagens no período (ano de 2020), a lista vem vazia e o erro
+ *        não é calculado.
+ */
 static void teste_historico_periodo_sem_contagens() {
     Roteiro r = comPastoFundo();
     r.contagemSalva("a.png", 185, 1, 185)
@@ -780,7 +1142,7 @@ static void teste_historico_periodo_sem_contagens() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Nao foi possivel calcular"));
 }
 
-// Fazenda sem nenhuma contagem
+/** @brief Fazenda sem nenhuma contagem salva: histórico vazio e erro não calculado. */
 static void teste_historico_sem_nenhuma_contagem() {
     Roteiro r;
     r.login(GESTOR, 1, 1).historico(TODO_PERIODO).erro(TODO_PERIODO);
@@ -790,7 +1152,10 @@ static void teste_historico_sem_nenhuma_contagem() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Nao foi possivel calcular"));
 }
 
-// O Administrador consulta como o Gestor
+/**
+ * @brief O Administrador consulta o histórico e o erro como o Gestor (dois registros e erro de
+ *        5%).
+ */
 static void teste_historico_administrador() {
     Roteiro r = comPastoFundo();
     r.contagemSalva("a.png", 185, 1, 185)
@@ -804,7 +1169,11 @@ static void teste_historico_administrador() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Erro medio da contagem: 5%"));
 }
 
-// Cada fazenda ve so o que e seu
+/**
+ * @brief Cada fazenda vê só o que é seu.
+ *
+ * O Gestor da fazenda 2 não enxerga a contagem da fazenda 1 e o erro não é calculado.
+ */
 static void teste_historico_isolado_por_fazenda() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
@@ -818,7 +1187,13 @@ static void teste_historico_isolado_por_fazenda() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Nao foi possivel calcular"));
 }
 
-// Filtros por pasto e por funcionario
+/**
+ * @brief Filtros do histórico por pasto e por funcionário.
+ *
+ * Com duas contagens (operador 5 no pasto 1 e operador 1 no pasto 2), confere: sem filtro, só o
+ * pasto 2, só o funcionário 5, pasto 1 com funcionário 5 e a combinação sem resultado (pasto 2
+ * com funcionário 5).
+ */
 static void teste_historico_filtros_por_pasto_e_funcionario() {
     Roteiro r = comPastoFundo();
     r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120)           // pasto 2
@@ -847,7 +1222,10 @@ static void teste_historico_filtros_por_pasto_e_funcionario() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 4), "(nenhuma contagem encontrada ou sem permissao)"));
 }
 
-// O erro conta a diferenca nos dois sentidos (220/200 e 180/200 dao 10% cada)
+/**
+ * @brief O erro conta a diferença nos dois sentidos: 220/200 e 180/200 dão 10% cada, então a
+ *        média é 10%.
+ */
 static void teste_erro_diferenca_absoluta() {
     Roteiro r = comPastoFundo();
     r.contagemSalva("a.png", 220, 1, 200)
@@ -858,7 +1236,12 @@ static void teste_erro_diferenca_absoluta() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), ">> Erro medio da contagem: 10%"));
 }
 
-// Contagens com total confirmado 0 ficam fora do calculo, mas aparecem na lista
+/**
+ * @brief Contagens com total confirmado 0 ficam fora do cálculo do erro, mas continuam
+ *        aparecendo no histórico.
+ *
+ * Não dá para dividir por zero; o erro médio considera só a contagem 180/200 (10%).
+ */
 static void teste_erro_ignora_confirmado_zero() {
     Roteiro r = comPastoFundo();
     r.contagemSalva("a.png", 3, 1, 0)
@@ -871,6 +1254,7 @@ static void teste_erro_ignora_confirmado_zero() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Erro medio da contagem: 10%"));
 }
 
+/** @brief Se todas as contagens têm total confirmado 0, o erro não pode ser calculado. */
 static void teste_erro_so_com_confirmado_zero() {
     Roteiro r = comPastoFundo();
     r.contagemSalva("a.png", 0, 1, 0).erro(TODO_PERIODO);
@@ -883,7 +1267,13 @@ static void teste_erro_so_com_confirmado_zero() {
 // Fluxo completo (3.3) e indicadores (1.1)
 // =====================================================================
 
-// O Gestor cadastra, o Funcionario conta e salva, o Gestor consulta e mede o erro.
+/**
+ * @brief Fluxo completo da seção 3.3 do projeto da API.
+ *
+ * O Gestor cadastra o pasto, o Funcionário escolhe o pasto, conta uma foto 4K e salva, e o
+ * Gestor consulta o histórico e mede o erro (0%). No fim, a remoção do pasto é recusada porque
+ * ele tem contagem.
+ */
 static void teste_fluxo_completo() {
     Roteiro r;
     r.login(GESTOR, 1, 1)
@@ -907,7 +1297,11 @@ static void teste_fluxo_completo() {
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Erro medio da contagem: 0%"));
 }
 
-// Indicador 1: nenhum pasto repetido e todos com capacidade informada
+/**
+ * @brief Indicador 1 de 1.1: nenhum pasto repetido e todos com capacidade informada.
+ *
+ * Os cadastros repetido, sem capacidade e incompleto são recusados e sobra um único pasto.
+ */
 static void teste_indicador_pastos_cadastrados_corretamente() {
     Roteiro r;
     r.login(GESTOR, 1, 1)
@@ -922,7 +1316,13 @@ static void teste_indicador_pastos_cadastrados_corretamente() {
     EXIGE(s, ocorrencias(aposPrompt(s, PROMPT_BUSCA), " | capacidade ") == 1);
 }
 
-// Indicador 3: toda contagem salva traz quem contou, data e hora, pasto, totais e foto
+/**
+ * @brief Indicador 3 de 1.1: toda contagem salva traz quem contou, data e hora, pasto, totais e
+ *        foto.
+ *
+ * Confere identificador, data e hora, operador, pasto, total calculado, total confirmado e
+ * caminho da foto.
+ */
 static void teste_indicador_contagem_registrada_por_completo() {
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
@@ -943,6 +1343,15 @@ static void teste_indicador_contagem_registrada_por_completo() {
 
 // =====================================================================
 
+/**
+ * @brief Executa todos os testes funcionais, agrupados por requisito (RF-00 a RF-07, fluxo e
+ *        indicadores).
+ *
+ * Cria a pasta temporária no início e a remove no fim. Pré-requisito: bin/app compilado com
+ * `make compile`. Qualquer falha encerra o programa com erro.
+ *
+ * @return 0 se todos os testes passarem.
+ */
 int main() {
     std::error_code erro;
     fs::remove_all(pasta(), erro);

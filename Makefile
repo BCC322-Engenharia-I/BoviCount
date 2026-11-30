@@ -34,22 +34,24 @@ FLAGS = -Iinclude -std=c++17
 # mostra os comandos disponiveis
 help:
 	@echo "Comandos disponiveis:"
-	@echo "  make compile                          - compila a aplicacao"
-	@echo "  make run                              - executa a aplicacao"
-	@echo "  make compile-test-pasto               - compila os testes do pasto"
-	@echo "  make run-test-pasto                   - executa os testes do pasto"
-	@echo "  make compile-test-historico           - compila os testes do historico"
-	@echo "  make run-test-historico               - executa os testes do historico"
-	@echo "  make compile-test-contagem            - compila os testes unitarios da contagem"
-	@echo "  make run-test-contagem                - executa os testes unitarios da contagem"
-	@echo "  make compile-test-unitarios           - compila os testes unitarios (Pasto, Registro, Retangulo, Imagem, Contagem)"
-	@echo "  make run-test-unitarios               - executa os testes unitarios"
-	@echo "  make compile-test-unit-<classe>       - compila o teste unitario de uma classe (pasto, registro, retangulo, imagem, contagem)"
-	@echo "  make run-test-unit-<classe>           - executa o teste unitario de uma classe"
-	@echo "  make compile-test-funcional           - compila os testes funcionais"
-	@echo "  make run-test-funcional               - executa os testes funcionais"
-	@echo "  make test-all                         - compila e executa todos os testes"
-	@echo "  make docs                              - gera a documentacao doxygen"
+	@echo "  make compile                      - compila a aplicacao"
+	@echo "  make run                          - executa a aplicacao"
+	@echo "  make compile-test-pasto           - compila os testes do servico de pastos"
+	@echo "  make run-test-pasto               - executa os testes do servico de pastos"
+	@echo "  make compile-test-historico       - compila os testes do servico de historico"
+	@echo "  make run-test-historico           - executa os testes do servico de historico"
+	@echo "  make compile-test-contagem        - compila os testes do servico de contagem"
+	@echo "  make run-test-contagem            - executa os testes do servico de contagem"
+	@echo "  make compile-test-unitarios       - compila todos os testes unitarios"
+	@echo "  make run-test-unitarios           - executa todos os testes unitarios"
+	@echo "  make compile-test-unit-<classe>   - compila o teste unitario de uma classe"
+	@echo "  make run-test-unit-<classe>       - executa o teste unitario de uma classe"
+	@echo "    <classe>: pasto, registro, retangulo, imagem, contagem,"
+	@echo "              data, datahora, iterador, colecao, regra"
+	@echo "  make compile-test-funcional       - compila a aplicacao e os testes funcionais"
+	@echo "  make run-test-funcional           - executa os testes funcionais"
+	@echo "  make test-all                     - compila e executa todos os testes"
+	@echo "  make docs                         - gera a documentacao doxygen"
 
 # compila a aplicacao
 compile:
@@ -163,12 +165,13 @@ compile-test-unit-regra:
 run-test-unit-regra:
 	./bin/test_unit_regra
 
-# compila e roda todos os testes unitarios (um arquivo por classe)
+# compila todos os testes unitarios
 compile-test-unitarios: compile-test-unit-pasto compile-test-unit-registro compile-test-unit-retangulo \
 						compile-test-unit-imagem compile-test-unit-contagem \
 						compile-test-unit-data compile-test-unit-datahora compile-test-unit-iterador \
 						compile-test-unit-colecao compile-test-unit-regra
 
+# roda todos os testes unitarios
 run-test-unitarios: run-test-unit-pasto run-test-unit-registro run-test-unit-retangulo \
 					run-test-unit-imagem run-test-unit-contagem \
 					run-test-unit-data run-test-unit-datahora run-test-unit-iterador \

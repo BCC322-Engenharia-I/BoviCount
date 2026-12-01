@@ -8,6 +8,7 @@
 #include <set>
 #include <string>
 #include <vector>
+#include "pasto/IRepositorioPastos.hpp"
 #include "pasto/Pasto.hpp"
 
 /**
@@ -22,8 +23,10 @@
  *
  * @see ServicoPastos
  */
-class RepositorioPastos {
+class RepositorioPastos : public IRepositorioPastos {
 private:
+    friend class TesteRepositorioPastos; ///< Acesso do teste unitário (test_unit_repositorio_pastos.cpp).
+
     std::vector<Pasto> pastos;          ///< Todos os pastos cadastrados, de todas as fazendas.
     std::set<int> pastosComContagem;    ///< Ids dos pastos que têm contagens salvas.
     int proximoId;                      ///< Próximo identificador a ser atribuído.

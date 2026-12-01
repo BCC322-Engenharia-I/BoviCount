@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include "core/DataHora.hpp"
+#include "historico/IRepositorioHistorico.hpp"
 #include "historico/Registro.hpp"
 
 /**
@@ -27,7 +28,7 @@
  * @note Não é copiável.
  * @see ServicoHistorico
  */
-class RepositorioHistorico {
+class RepositorioHistorico : public IRepositorioHistorico {
 public:
     /**
      * @brief Devolve a única instância do repositório.
@@ -87,6 +88,8 @@ public:
     void limpar();
 
 private:
+    friend class TesteRepositorioHistorico; ///< Acesso do teste unitário (test_unit_repositorio_historico.cpp).
+
     /** @brief Um registro junto com a fazenda a que pertence. */
     struct Entrada {
         Registro registro;  ///< O registro guardado.

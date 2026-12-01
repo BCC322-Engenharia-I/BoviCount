@@ -21,6 +21,8 @@ SRC_CONTAGEM = src/contagem_gado/servico_contagem_gado.cpp
 
 # fontes minimas de cada teste unitario (cada um so linka a propria classe e o que ela contem)
 SRC_UNIT_PASTO = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp
+SRC_UNIT_REPOSITORIO_PASTOS = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp src/pasto/RepositorioPastos.cpp
+SRC_UNIT_REPOSITORIO_HISTORICO = src/core/Data.cpp src/core/DataHora.cpp src/historico/Registro.cpp src/historico/RepositorioHistorico.cpp
 SRC_UNIT_REGISTRO = src/core/Data.cpp src/core/DataHora.cpp src/historico/Registro.cpp
 SRC_UNIT_RETANGULO = src/contagem/Retangulo.cpp
 SRC_UNIT_IMAGEM = src/contagem/Imagem.cpp
@@ -165,6 +167,22 @@ compile-test-unit-regra:
 run-test-unit-regra:
 	./bin/test_unit_regra
 
+# compila o teste unitario de RepositorioPastos
+compile-test-unit-repositorio-pastos:
+	g++ $(FLAGS) $(SRC_UNIT_REPOSITORIO_PASTOS) test/test_unit_repositorio_pastos.cpp -o bin/test_unit_repositorio_pastos
+
+# roda o teste unitario de RepositorioPastos
+run-test-unit-repositorio-pastos:
+	./bin/test_unit_repositorio_pastos
+
+# compila o teste unitario de RepositorioHistorico
+compile-test-unit-repositorio-historico:
+	g++ $(FLAGS) $(SRC_UNIT_REPOSITORIO_HISTORICO) test/test_unit_repositorio_historico.cpp -o bin/test_unit_repositorio_historico
+
+# roda o teste unitario de RepositorioHistorico
+run-test-unit-repositorio-historico:
+	./bin/test_unit_repositorio_historico
+
 # compila todos os testes unitarios
 compile-test-unitarios: compile-test-unit-pasto compile-test-unit-registro compile-test-unit-retangulo \
 						compile-test-unit-imagem compile-test-unit-contagem \
@@ -188,6 +206,10 @@ run-test-funcional:
 # compila e roda todos os testes
 test-all: compile-test-unitarios compile-test-pasto compile-test-historico compile-test-contagem compile-test-funcional \
 		  run-test-unitarios run-test-pasto run-test-historico run-test-contagem run-test-funcional
+
+# inclui os testes unitarios dos repositorios no test-all
+test-all: compile-test-unit-repositorio-pastos compile-test-unit-repositorio-historico \
+		  run-test-unit-repositorio-pastos run-test-unit-repositorio-historico
 
 # gera a documentacao Doxygen (precisa do doxygen instalado)
 docs:

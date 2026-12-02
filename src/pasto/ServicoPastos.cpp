@@ -54,9 +54,9 @@ namespace {
     }
 }
 
-/** @copydoc ServicoPastos::ServicoPastos(const Sessao&) */
-ServicoPastos::ServicoPastos(const Sessao& sessao)
-    : sessao(sessao), repositorio(RepositorioPastos::instancia()), regras() {}
+/** @copydoc ServicoPastos::ServicoPastos(const Sessao&, IRepositorioPastos&) */
+ServicoPastos::ServicoPastos(const Sessao& sessao, IRepositorioPastos& repositorio)
+    : sessao(sessao), repositorio(repositorio), regras() {}
 
 /** @copydoc ServicoPastos::dadosValidos() */
 bool ServicoPastos::dadosValidos(const DadosPasto& dados, int idIgnorado) const {

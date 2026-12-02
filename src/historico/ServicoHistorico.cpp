@@ -8,7 +8,6 @@
  */
 
 #include "historico/ServicoHistorico.hpp"
-#include "pasto/RepositorioPastos.hpp"
 
 namespace {
     const char* const PAPEL_GESTOR = "Gestor";
@@ -46,8 +45,12 @@ namespace {
     }
 }
 
-ServicoHistorico::ServicoHistorico(const Sessao& sessao)
-    : sessao(sessao), repositorio(RepositorioHistorico::instancia()) {}
+ServicoHistorico::ServicoHistorico(const Sessao& sessao,
+                                   IRepositorioHistorico& repositorioHistorico,
+                                   IRepositorioPastos& repositorioPastos)
+    : sessao(sessao),
+      repositorioHistorico(repositorioHistorico),
+      repositorioPastos(repositorioPastos) {}
 
 bool ServicoHistorico::save(const Contagem& contagem, int idPasto,
                             int totalConfirmado, Registro& registro) {
@@ -67,9 +70,8 @@ bool ServicoHistorico::save(const Contagem& contagem, int idPasto,
     }
 
     // o pasto precisa existir na fazenda do usuario
-    RepositorioPastos& pastos = RepositorioPastos::instancia();
     Pasto pasto;
-    if (!pastos.buscar(idPasto, pasto) || pasto.propertyId() != usuario.propertyId()) {
+    if (!repositorioPastos.buscar(idPasto, pasto) || pasto.propertyId() != usuario.propertyId()) {
         return false;
     }
 
@@ -77,13 +79,13 @@ bool ServicoHistorico::save(const Contagem& contagem, int idPasto,
     // contagens". Se a segunda etapa falhar, a primeira e desfeita.
     Registro novo;
     try {
-        novo = repositorio.inserir(DataHora::agora(), usuario.id(), idPasto,
-                                   contagem.total(), totalConfirmado, foto,
-                                   usuario.propertyId());
+        novo = repositorioHistorico.inserir(DataHora::agora(), usuario.id(), idPasto,
+                                            contagem.total(), totalConfirmado, foto,
+                                            usuario.propertyId());
         try {
-            pastos.registrarContagem(idPasto);
+            repositorioPastos.registrarContagem(idPasto);
         } catch (...) {
-            repositorio.remover(novo.id());
+            repositorioHistorico.remover(novo.id());
             return false;
         }
     } catch (...) {
@@ -96,7 +98,7 @@ bool ServicoHistorico::save(const Contagem& contagem, int idPasto,
 
 std::vector<Registro> ServicoHistorico::filtrar(const FiltroHistorico& filtro) const {
     std::vector<Registro> resultado;
-    std::vector<Registro> registros = repositorio.listar(sessao.user().propertyId());
+    std::vector<Registro> registros = repositorioHistorico.listar(sessao.user().propertyId());
 
     for (std::size_t i = 0; i < registros.size(); ++i) {
         if (atende(registros[i], filtro)) {

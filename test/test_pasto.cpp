@@ -11,6 +11,7 @@
 #include "usuario/Usuario.hpp"
 #include "usuario/Sessao.hpp"
 #include "pasto/ServicoPastos.hpp"
+#include "pasto/RepositorioPastos.hpp"
 
 /**
  * @brief Regra de exemplo de uma fazenda: capacidade máxima de 500 animais.
@@ -43,7 +44,7 @@ static void limpar() {
  */
 static void testeCadastroGestor() {
     limpar();
-    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
 
     Pasto fundo;
     assert(pastos.create(DadosPasto("Pasto Fundo", "Divisa Norte", 200), fundo));
@@ -60,7 +61,7 @@ static void testeCadastroGestor() {
 /** @brief O Administrador também pode cadastrar pastos. */
 static void testeCadastroAdministrador() {
     limpar();
-    ServicoPastos pastos(Sessao(Usuario(2, "Administrador", 1)));
+    ServicoPastos pastos(Sessao(Usuario(2, "Administrador", 1)), RepositorioPastos::instancia());
 
     Pasto p;
     assert(pastos.create(DadosPasto("Pasto A", "Sede", 50), p));
@@ -75,7 +76,7 @@ static void testeCadastroAdministrador() {
  */
 static void testeCadastroRecusas() {
     limpar();
-    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
 
     Pasto fundo;
     assert(pastos.create(DadosPasto("Pasto Fundo", "Divisa Norte", 200), fundo));
@@ -104,8 +105,8 @@ static void testeCadastroRecusas() {
 /** @brief O nome só precisa ser único dentro da fazenda: duas fazendas podem repetir nomes. */
 static void testeNomeEmOutraFazenda() {
     limpar();
-    ServicoPastos fazenda1(Sessao(Usuario(1, "Gestor", 1)));
-    ServicoPastos fazenda2(Sessao(Usuario(9, "Gestor", 2)));
+    ServicoPastos fazenda1(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
+    ServicoPastos fazenda2(Sessao(Usuario(9, "Gestor", 2)), RepositorioPastos::instancia());
 
     Pasto a, b;
     assert(fazenda1.create(DadosPasto("Pasto Fundo", "Norte", 100), a));
@@ -122,7 +123,7 @@ static void testeNomeEmOutraFazenda() {
  */
 static void testeRegraDaFazenda() {
     limpar();
-    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
     RegraCapacidadeMaxima regra;
     pastos.add(regra);
 
@@ -146,8 +147,8 @@ static void testeRegraDaFazenda() {
  */
 static void testeConsulta() {
     limpar();
-    ServicoPastos gestor(Sessao(Usuario(1, "Gestor", 1)));
-    ServicoPastos outraFazenda(Sessao(Usuario(9, "Gestor", 2)));
+    ServicoPastos gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
+    ServicoPastos outraFazenda(Sessao(Usuario(9, "Gestor", 2)), RepositorioPastos::instancia());
 
     Pasto a, b, c;
     assert(gestor.create(DadosPasto("Pasto Fundo", "Divisa Norte", 200), a));
@@ -179,8 +180,8 @@ static void testeConsulta() {
  */
 static void testeFuncionario() {
     limpar();
-    ServicoPastos gestor(Sessao(Usuario(1, "Gestor", 1)));
-    ServicoPastos funcionario(Sessao(Usuario(5, "Funcionário", 1)));
+    ServicoPastos gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
+    ServicoPastos funcionario(Sessao(Usuario(5, "Funcionário", 1)), RepositorioPastos::instancia());
 
     Pasto fundo;
     assert(gestor.create(DadosPasto("Pasto Fundo", "Divisa Norte", 200), fundo));
@@ -208,7 +209,7 @@ static void testeFuncionario() {
  */
 static void testeEdicao() {
     limpar();
-    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
 
     Pasto fundo, brejo;
     assert(pastos.create(DadosPasto("Pasto Fundo", "Divisa Norte", 200), fundo));
@@ -238,8 +239,8 @@ static void testeEdicao() {
 /** @brief Um Gestor não edita nem remove pastos de outra fazenda. */
 static void testeEdicaoOutraFazenda() {
     limpar();
-    ServicoPastos fazenda1(Sessao(Usuario(1, "Gestor", 1)));
-    ServicoPastos fazenda2(Sessao(Usuario(9, "Gestor", 2)));
+    ServicoPastos fazenda1(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
+    ServicoPastos fazenda2(Sessao(Usuario(9, "Gestor", 2)), RepositorioPastos::instancia());
 
     Pasto p;
     assert(fazenda1.create(DadosPasto("Pasto Fundo", "Norte", 200), p));
@@ -258,7 +259,7 @@ static void testeEdicaoOutraFazenda() {
  */
 static void testeRemocao() {
     limpar();
-    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)), RepositorioPastos::instancia());
 
     Pasto fundo, brejo;
     assert(pastos.create(DadosPasto("Pasto Fundo", "Divisa Norte", 200), fundo));

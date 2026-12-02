@@ -8,6 +8,7 @@
 
 #include "usuario/Sessao.hpp"
 #include "contagem_gado/contagem_gado.h"
+#include "contagem_gado/IServicoContagem.hpp"
 
 namespace contagem_gado {
 
@@ -15,16 +16,17 @@ namespace contagem_gado {
  * @class ServicoContagem
  * @brief Valida pedidos de contagem e delega a análise ao motor de visão.
  *
- * O serviço verifica o papel do usuário, a existência do arquivo, o formato
- * JPG/JPEG/PNG e o limite de 4K UHD (3840 x 2160, em ambas as orientações).
- * Se todas as verificações forem aceitas, chama MotorVisao::detect().
+ * Implementa IServicoContagem. O serviço verifica o papel do usuário, a
+ * existência do arquivo, o formato JPG/JPEG/PNG e o limite de 4K UHD
+ * (3840 x 2160, em ambas as orientações). Se todas as verificações forem
+ * aceitas, chama MotorVisao::detect().
  *
  * | Operação       | Gestor | Administrador | Funcionário |
  * |----------------|:------:|:-------------:|:-----------:|
  * | countByImage   |  sim   |      sim      |     sim     |
  *
  * Outros papéis são recusados. A contagem de saída só é substituída quando
- * o motor retorna true. O motor é fornecido pela aplicação; esta classe não
+ * o motor retorna true. O motor é injetado pelo construtor; esta classe não
  * contém o algoritmo de detecção de bovinos.
  *
  * @par Exemplo
@@ -37,11 +39,11 @@ namespace contagem_gado {
  * bool ok = servico.countByImage(Imagem("pasto.jpg"), resultado);
  * @endcode
  */
-class ServicoContagem {
+class ServicoContagem : public IServicoContagem {
 private:
     /** @brief Cópia da sessão que solicita a contagem. */
     Sessao sessao_;
-    /** @brief Motor de detecção fornecido pela aplicação; não é possuído pelo serviço. */
+    /** @brief Motor de detecção injetado; não é possuído pelo serviço. */
     MotorVisao& motor_;
 
 public:
@@ -60,7 +62,8 @@ public:
     ServicoContagem& operator=(const ServicoContagem&) = delete;
 
     /** @brief Destrutor. */
-    ~ServicoContagem() = default;
+    ~ServicoContagem() override = default;
+
     /**
      * @brief Valida uma imagem e solicita ao motor a sua análise.
      *
@@ -75,7 +78,7 @@ public:
      * @return true se todas as validações e a análise forem concluídas;
      *         false se alguma validação ou o motor falhar.
      */
-    bool countByImage(const Imagem& imagem, Contagem& contagem);
+    bool countByImage(const Imagem& imagem, Contagem& contagem) override;
 };
 
 } // namespace contagem_gado

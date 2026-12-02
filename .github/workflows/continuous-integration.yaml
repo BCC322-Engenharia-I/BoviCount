@@ -56,3 +56,9 @@ jobs:
               run: |
                 make compile-test-funcional
                 make run-test-funcional
+
+            # compila e roda os testes unitarios dos servicos (dependencias injetadas)
+            - name: test unitarios servicos
+              run: |
+                make compile-test-unit-servicos
+                make run-test-unit-servicos

@@ -5,7 +5,9 @@
 #include "usuario/Usuario.hpp"
 #include "usuario/Sessao.hpp"
 #include "pasto/ServicoPastos.hpp"
+#include "pasto/RepositorioPastos.hpp"
 #include "historico/ServicoHistorico.hpp"
+#include "historico/RepositorioHistorico.hpp"
 #include "contagem_gado/servico_contagem_gado.h"
 
 using std::cout;
@@ -76,7 +78,7 @@ void mostrarPasto(const Pasto& p) {
 
 void listarPastos(const string& busca) {
     Sessao sessao(usuarioAtual);
-    ServicoPastos pastos(sessao);
+    ServicoPastos pastos(sessao, RepositorioPastos::instancia());
     Colecao<Pasto> lista = pastos.query(FiltroPasto(busca));
 
     if (lista.size() == 0) {
@@ -136,7 +138,7 @@ void cadastrarPasto() {
     int capacidade = lerInt("Capacidade maxima: ");
 
     Sessao sessao(usuarioAtual);
-    ServicoPastos pastos(sessao);
+    ServicoPastos pastos(sessao, RepositorioPastos::instancia());
     Pasto novo;
     bool ok = pastos.create(DadosPasto(nome, local, capacidade), novo);
     mostrarResultado(ok);
@@ -153,7 +155,7 @@ void editarPasto() {
     int capacidade = lerInt("Nova capacidade: ");
 
     Sessao sessao(usuarioAtual);
-    ServicoPastos pastos(sessao);
+    ServicoPastos pastos(sessao, RepositorioPastos::instancia());
     mostrarResultado(pastos.update(id, DadosPasto(nome, local, capacidade)));
 }
 
@@ -162,7 +164,7 @@ void removerPasto() {
     int id = lerInt("Id do pasto a remover: ");
 
     Sessao sessao(usuarioAtual);
-    ServicoPastos pastos(sessao);
+    ServicoPastos pastos(sessao, RepositorioPastos::instancia());
     mostrarResultado(pastos.remove(id));
 }
 
@@ -237,7 +239,7 @@ void salvarContagem() {
     }
 
     Sessao sessao(usuarioAtual);
-    ServicoHistorico historico(sessao);
+    ServicoHistorico historico(sessao, RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     Registro r;
     bool ok = historico.save(ultimaContagem, idPasto, confirmado, r);
     mostrarResultado(ok);
@@ -261,7 +263,7 @@ void consultarHistorico() {
     FiltroHistorico filtro = lerFiltroHistorico();
 
     Sessao sessao(usuarioAtual);
-    ServicoHistorico historico(sessao);
+    ServicoHistorico historico(sessao, RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     Colecao<Registro> lista = historico.query(filtro);
 
     if (lista.size() == 0) {
@@ -291,7 +293,7 @@ void calcularErro() {
     FiltroHistorico filtro = lerFiltroHistorico();
 
     Sessao sessao(usuarioAtual);
-    ServicoHistorico historico(sessao);
+    ServicoHistorico historico(sessao, RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     double taxa = 0.0;
     if (historico.errorRate(filtro, taxa)) {
         cout << ">> Erro medio da contagem: " << taxa << "%" << endl;

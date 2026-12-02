@@ -214,3 +214,39 @@ test-all: compile-test-unit-repositorio-pastos compile-test-unit-repositorio-his
 # gera a documentacao Doxygen (precisa do doxygen instalado)
 docs:
 	doxygen Doxyfile
+# --- Sprint 6 (P2): testes unitarios dos servicos (dependencias injetadas) ---
+SRC_UNIT_SERVICO_PASTOS = $(SRC_BASE) $(SRC_PASTO)
+SRC_UNIT_SERVICO_HISTORICO = $(SRC_BASE) $(SRC_MODELO_PASTO) $(SRC_HISTORICO)
+SRC_UNIT_SERVICO_CONTAGEM = $(SRC_BASE) $(SRC_MODELO_CONTAGEM) $(SRC_CONTAGEM)
+
+# compila o teste unitario de ServicoPastos
+compile-test-unit-servico-pastos:
+	g++ $(FLAGS) $(SRC_UNIT_SERVICO_PASTOS) test/test_unit_servico_pastos.cpp -o bin/test_unit_servico_pastos
+
+# roda o teste unitario de ServicoPastos
+run-test-unit-servico-pastos:
+	./bin/test_unit_servico_pastos
+
+# compila o teste unitario de ServicoHistorico
+compile-test-unit-servico-historico:
+	g++ $(FLAGS) $(SRC_UNIT_SERVICO_HISTORICO) test/test_unit_servico_historico.cpp -o bin/test_unit_servico_historico
+
+# roda o teste unitario de ServicoHistorico
+run-test-unit-servico-historico:
+	./bin/test_unit_servico_historico
+
+# compila o teste unitario de ServicoContagem
+compile-test-unit-servico-contagem:
+	g++ $(FLAGS) $(SRC_UNIT_SERVICO_CONTAGEM) test/test_unit_servico_contagem.cpp -o bin/test_unit_servico_contagem
+
+# roda o teste unitario de ServicoContagem
+run-test-unit-servico-contagem:
+	./bin/test_unit_servico_contagem
+
+# compila e roda todos os testes unitarios dos servicos
+compile-test-unit-servicos: compile-test-unit-servico-pastos compile-test-unit-servico-historico compile-test-unit-servico-contagem
+
+run-test-unit-servicos: run-test-unit-servico-pastos run-test-unit-servico-historico run-test-unit-servico-contagem
+
+# inclui os testes unitarios dos servicos no test-all
+test-all: compile-test-unit-servicos run-test-unit-servicos

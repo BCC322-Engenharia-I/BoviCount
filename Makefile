@@ -299,12 +299,24 @@ compile-test-unit-controlador-historico:
 run-test-unit-controlador-historico:
 	./bin/test_unit_controlador_historico
 
+SRC_UNIT_CONTROLADOR_PRINCIPAL = src/usuario/Usuario.cpp src/gui/ControladorPrincipal.cpp
+
+# compila o teste unitario de ControladorPrincipal
+compile-test-unit-controlador-principal:
+	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_PRINCIPAL) test/test_unit_controlador_principal.cpp -o bin/test_unit_controlador_principal
+
+# roda o teste unitario de ControladorPrincipal
+run-test-unit-controlador-principal:
+	./bin/test_unit_controlador_principal
+
 # compila e roda todos os testes unitarios dos controladores
 compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
-								 compile-test-unit-controlador-contagem compile-test-unit-controlador-historico
+								 compile-test-unit-controlador-contagem compile-test-unit-controlador-historico \
+								 compile-test-unit-controlador-principal
 
 run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
-							 run-test-unit-controlador-contagem run-test-unit-controlador-historico
+							 run-test-unit-controlador-contagem run-test-unit-controlador-historico \
+							 run-test-unit-controlador-principal
 
 # inclui os testes unitarios dos controladores no test-all
 test-all: compile-test-unit-controladores run-test-unit-controladores

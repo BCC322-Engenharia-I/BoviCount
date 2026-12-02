@@ -276,9 +276,22 @@ run-test-unit-estado-contagem:
 # compila e roda todos os testes unitarios dos controladores
 compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem
 
-run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem
+SRC_UNIT_CONTROLADOR_CONTAGEM = $(SRC_MODELO_CONTAGEM) src/gui/EstadoContagem.cpp src/gui/ControladorContagem.cpp
 
-run-test-unit-controladores: run-test-unit-controlador-pastos
+# compila o teste unitario de ControladorContagem
+compile-test-unit-controlador-contagem:
+	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_CONTAGEM) test/test_unit_controlador_contagem.cpp -o bin/test_unit_controlador_contagem
+
+# roda o teste unitario de ControladorContagem
+run-test-unit-controlador-contagem:
+	./bin/test_unit_controlador_contagem
+
+# compila e roda todos os testes unitarios dos controladores
+compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
+								 compile-test-unit-controlador-contagem
+
+run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
+							 run-test-unit-controlador-contagem
 
 # inclui os testes unitarios dos controladores no test-all
 test-all: compile-test-unit-controladores run-test-unit-controladores

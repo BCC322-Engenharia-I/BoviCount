@@ -62,3 +62,9 @@ jobs:
               run: |
                 make compile-test-unit-servicos
                 make run-test-unit-servicos
+
+            # compila e roda os testes unitarios dos controladores
+            - name: test unitarios controladores
+              run: |
+                make compile-test-unit-controladores
+                make run-test-unit-controladores

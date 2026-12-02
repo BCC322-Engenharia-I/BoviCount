@@ -214,7 +214,7 @@ test-all: compile-test-unit-repositorio-pastos compile-test-unit-repositorio-his
 # gera a documentacao Doxygen (precisa do doxygen instalado)
 docs:
 	doxygen Doxyfile
-# --- Sprint 6 (P2): testes unitarios dos servicos (dependencias injetadas) ---
+# --- Sprint 6: testes unitarios dos servicos (dependencias injetadas) ---
 SRC_UNIT_SERVICO_PASTOS = $(SRC_BASE) $(SRC_PASTO)
 SRC_UNIT_SERVICO_HISTORICO = $(SRC_BASE) $(SRC_MODELO_PASTO) $(SRC_HISTORICO)
 SRC_UNIT_SERVICO_CONTAGEM = $(SRC_BASE) $(SRC_MODELO_CONTAGEM) $(SRC_CONTAGEM)
@@ -250,3 +250,23 @@ run-test-unit-servicos: run-test-unit-servico-pastos run-test-unit-servico-histo
 
 # inclui os testes unitarios dos servicos no test-all
 test-all: compile-test-unit-servicos run-test-unit-servicos
+
+
+# --- Sprint 6: testes unitarios dos controladores ---
+SRC_UNIT_CONTROLADOR_PASTOS = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp src/gui/ControladorPastos.cpp
+
+# compila o teste unitario de ControladorPastos
+compile-test-unit-controlador-pastos:
+	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_PASTOS) test/test_unit_controlador_pastos.cpp -o bin/test_unit_controlador_pastos
+
+# roda o teste unitario de ControladorPastos
+run-test-unit-controlador-pastos:
+	./bin/test_unit_controlador_pastos
+
+# compila e roda todos os testes unitarios dos controladores
+compile-test-unit-controladores: compile-test-unit-controlador-pastos
+
+run-test-unit-controladores: run-test-unit-controlador-pastos
+
+# inclui os testes unitarios dos controladores no test-all
+test-all: compile-test-unit-controladores run-test-unit-controladores

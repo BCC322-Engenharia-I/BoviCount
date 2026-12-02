@@ -17,6 +17,7 @@
 #include "usuario/Sessao.hpp"
 #include "pasto/RepositorioPastos.hpp"
 #include "historico/ServicoHistorico.hpp"
+#include "historico/RepositorioHistorico.hpp"
 
 /**
  * @brief Apaga os dados dos repositórios de pastos e de histórico.
@@ -120,8 +121,8 @@ static void testeData() {
  */
 static void testeSalvarFuncionario() {
     limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)));
-    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     Pasto fundo;
     fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
@@ -157,7 +158,7 @@ static void testeSalvarFuncionario() {
  */
 static void testeSalvarComCorrecao() {
     limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)));
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     Pasto fundo;
     fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
@@ -173,8 +174,8 @@ static void testeSalvarComCorrecao() {
  */
 static void testeSalvarGestorEAdministrador() {
     limpar();
-    ServicoHistorico comoGestor(Sessao(Usuario(1, "Gestor", 1)));
-    ServicoHistorico comoAdmin(Sessao(Usuario(2, "Administrador", 1)));
+    ServicoHistorico comoGestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico comoAdmin(Sessao(Usuario(2, "Administrador", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     Pasto fundo;
     fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
@@ -192,7 +193,7 @@ static void testeSalvarGestorEAdministrador() {
  */
 static void testeSalvarContagemZero() {
     limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)));
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     Pasto vazio;
     vazio = semearPasto("Pasto Vazio", "Sede", 50, 1);
@@ -210,8 +211,8 @@ static void testeSalvarContagemZero() {
  */
 static void testeSalvarRecusas() {
     limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)));
-    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     Pasto fundo, alheio;
     fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
@@ -239,7 +240,7 @@ static void testeSalvarRecusas() {
     assert(r4.id() == 0);
 
     // papel desconhecido
-    ServicoHistorico intruso(Sessao(Usuario(7, "Visitante", 1)));
+    ServicoHistorico intruso(Sessao(Usuario(7, "Visitante", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     Registro r5;
     assert(!intruso.save(criarContagem("foto.jpg", 185), fundo.id(), 185, r5));
     assert(r5.id() == 0);
@@ -256,7 +257,7 @@ static void testeSalvarRecusas() {
  */
 static void testeSalvarMarcaPastoComContagens() {
     limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)));
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     Pasto fundo, brejo;
     fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
@@ -274,7 +275,7 @@ static void testeSalvarMarcaPastoComContagens() {
  */
 static void testeRecusaNaoMarcaPasto() {
     limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)));
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     Pasto fundo;
     fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
@@ -295,7 +296,7 @@ static void testeConsultaFuncionario() {
     limpar();
     semear(1, Data(2026, 10, 6), 5, 1, 185, 185);
 
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)));
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     assert(joao.query(outubro()).size() == 0);
 
     double taxa = -1.0;
@@ -317,8 +318,8 @@ static void testeConsultaFiltros() {
     semear(1, Data(2026, 9, 30), 5, 1, 10, 10);     // fora (antes)
     semear(2, Data(2026, 10, 10), 9, 3, 1, 1);      // outra fazenda
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)));
-    ServicoHistorico outra(Sessao(Usuario(9, "Gestor", 2)));
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico outra(Sessao(Usuario(9, "Gestor", 2)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     // periodo (inclui o primeiro e o ultimo dia)
     assert(gestor.query(outubro()).size() == 3);
@@ -354,7 +355,7 @@ static void testeConsultaAdministrador() {
     semear(1, Data(2026, 10, 1), 5, 1, 185, 185);
     semear(1, Data(2026, 10, 15), 6, 2, 180, 200);
 
-    ServicoHistorico admin(Sessao(Usuario(2, "Administrador", 1)));
+    ServicoHistorico admin(Sessao(Usuario(2, "Administrador", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     assert(admin.query(outubro()).size() == 2);
 
     double taxa = 0.0;
@@ -369,7 +370,7 @@ static void testeConsultaPapelDesconhecido() {
     limpar();
     semear(1, Data(2026, 10, 1), 5, 1, 185, 185);
 
-    ServicoHistorico intruso(Sessao(Usuario(7, "Visitante", 1)));
+    ServicoHistorico intruso(Sessao(Usuario(7, "Visitante", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     assert(intruso.query(outubro()).size() == 0);
     double taxa = -1.0;
     assert(!intruso.errorRate(outubro(), taxa));
@@ -385,7 +386,7 @@ static void testeErroCenarioPrincipal() {
     semear(1, Data(2026, 10, 6), 5, 1, 185, 185);
     semear(1, Data(2026, 10, 20), 5, 1, 180, 200);
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     assert(gestor.query(outubro()).size() == 2);
 
     double taxa = -1.0;
@@ -400,7 +401,7 @@ static void testeErroCenarioPrincipal() {
  */
 static void testeErroSemContagens() {
     limpar();
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     double taxa = -1.0;
     assert(!gestor.errorRate(outubro(), taxa));
@@ -422,7 +423,7 @@ static void testeErroDiferencaAbsoluta() {
     semear(1, Data(2026, 10, 1), 5, 1, 220, 200);   // 10% a mais
     semear(1, Data(2026, 10, 2), 5, 1, 180, 200);   // 10% a menos
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     double taxa = 0.0;
     assert(gestor.errorRate(outubro(), taxa));
     assert(quase(taxa, 10.0));
@@ -438,7 +439,7 @@ static void testeErroIgnoraConfirmadoZero() {
     semear(1, Data(2026, 10, 1), 5, 1, 3, 0);       // fora do calculo
     semear(1, Data(2026, 10, 2), 5, 1, 180, 200);   // 10%
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     double taxa = 0.0;
     assert(gestor.errorRate(outubro(), taxa));
     assert(quase(taxa, 10.0));
@@ -461,7 +462,7 @@ static void testeErroRespeitaFiltroEFazenda() {
     semear(1, Data(2026, 10, 2), 6, 2, 180, 200);   // 10%
     semear(2, Data(2026, 10, 3), 9, 3, 50, 100);    // 50%, outra fazenda
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
     double taxa = 0.0;
 
     assert(gestor.errorRate(outubro(), taxa));
@@ -483,8 +484,8 @@ static void testeErroRespeitaFiltroEFazenda() {
  */
 static void testeFluxoCompleto() {
     limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)));
-    ServicoHistorico historico(Sessao(Usuario(1, "Gestor", 1)));
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico historico(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
 
     Pasto fundo;
     fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);

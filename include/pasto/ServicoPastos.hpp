@@ -8,16 +8,17 @@
 #include <vector>
 #include "usuario/Sessao.hpp"
 #include "core/Regra.hpp"
-#include "core/Consulta.hpp"
 #include "pasto/DadosPasto.hpp"
 #include "pasto/FiltroPasto.hpp"
+#include "pasto/IRepositorioPastos.hpp"
+#include "pasto/IServicoPastos.hpp"
 #include "pasto/Pasto.hpp"
-#include "pasto/RepositorioPastos.hpp"
 
 /**
  * @brief Serviço responsável pelos pastos (cadastrar, consultar, editar e remover).
  *
- * Também é uma Consulta: busca pastos com query(filtro).
+ * Implementa IServicoPastos. O repositório é injetado pelo construtor: o
+ * serviço depende apenas de IRepositorioPastos e não conhece a implementação.
  *
  * Permissões por papel do usuário da Sessao:
  * | Operação  | Gestor | Administrador | Funcionário |
@@ -29,14 +30,22 @@
  *
  * Todas as operações atuam apenas sobre os pastos da fazenda do usuário.
  *
+ * @par Exemplo
+ * @code
+ * RepositorioPastos repositorio;
+ * ServicoPastos pastos(Sessao(Usuario(1, "Gestor", 1)), repositorio);
+ * Pasto novo;
+ * bool ok = pastos.create(DadosPasto("Pasto Fundo", "Divisa Norte", 200), novo);
+ * @endcode
+ *
  * @see Sessao
- * @see RepositorioPastos
+ * @see IRepositorioPastos
  * @see Regra
  */
-class ServicoPastos : public Consulta<Pasto, FiltroPasto> {
+class ServicoPastos : public IServicoPastos {
 private:
     Sessao sessao;                      ///< Quem está usando o sistema.
-    RepositorioPastos& repositorio;     ///< Repositório compartilhado (instância única).
+    IRepositorioPastos& repositorio;    ///< Repositório injetado; não é possuído pelo serviço.
 
     /**
      * @brief Regras próprias da fazenda.
@@ -60,19 +69,20 @@ private:
 
 public:
     /**
-     * @brief Cria o serviço para a sessão informada.
-     * @param sessao Sessão que identifica quem está usando o sistema.
+     * @brief Cria o serviço para a sessão informada, usando o repositório dado.
+     * @param sessao      Sessão que identifica quem está usando o sistema.
+     * @param repositorio Repositório de pastos; deve viver mais que o serviço.
      */
-    explicit ServicoPastos(const Sessao& sessao);
+    ServicoPastos(const Sessao& sessao, IRepositorioPastos& repositorio);
 
-    /** @brief Cópia proibida: o serviço está ligado ao repositório compartilhado, à sua sessão e a regras não proprietárias. */
+    /** @brief Cópia proibida: o serviço está ligado ao repositório injetado, à sua sessão e a regras não proprietárias. */
     ServicoPastos(const ServicoPastos&) = delete;
 
-    /** @brief Atribuição proibida: o serviço está ligado ao repositório compartilhado, à sua sessão e a regras não proprietárias. */
+    /** @brief Atribuição proibida: o serviço está ligado ao repositório injetado, à sua sessão e a regras não proprietárias. */
     ServicoPastos& operator=(const ServicoPastos&) = delete;
 
     /** @brief Destrutor. */
-    ~ServicoPastos() = default;
+    ~ServicoPastos() override = default;
 
     /**
      * @brief CADASTRAR um pasto.
@@ -88,7 +98,7 @@ public:
      * @param[out] pasto Recebe o pasto criado; se a operação for recusada, continua como estava.
      * @return @c true se cadastrou, @c false se recusou.
      */
-    bool create(const DadosPasto& dados, Pasto& pasto);
+    bool create(const DadosPasto& dados, Pasto& pasto) override;
 
     /**
      * @brief CONSULTAR pastos.
@@ -101,7 +111,7 @@ public:
      * @return Coleção com os pastos encontrados; vazia se nada for encontrado
      *         ou se o papel do usuário não for reconhecido.
      */
-    Colecao<Pasto> query(const FiltroPasto& filtro);
+    Colecao<Pasto> query(const FiltroPasto& filtro) override;
 
     /**
      * @brief EDITAR um pasto.
@@ -114,7 +124,7 @@ public:
      * @return @c true se editou; @c false se o usuário não tem permissão, os
      *         dados são inválidos, ou o pasto não existe ou é de outra fazenda.
      */
-    bool update(int idPasto, const DadosPasto& dados);
+    bool update(int idPasto, const DadosPasto& dados) override;
 
     /**
      * @brief REMOVER um pasto.
@@ -124,7 +134,7 @@ public:
      *         pasto não existe, é de outra fazenda ou já tem contagens salvas
      *         (para preservar o histórico).
      */
-    bool remove(int idPasto);
+    bool remove(int idPasto) override;
 
     /**
      * @brief Liga ao cadastro uma regra própria da fazenda.
@@ -133,7 +143,7 @@ public:
      *
      * @param regra Regra a aplicar. Não é copiada: deve viver mais que o serviço.
      */
-    void add(const Regra<DadosPasto>& regra);
+    void add(const Regra<DadosPasto>& regra) override;
 };
 
 #endif // SERVICO_PASTOS_H

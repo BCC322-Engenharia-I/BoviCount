@@ -8,24 +8,25 @@
 
 #include <vector>
 #include "core/Colecao.hpp"
-#include "core/Consulta.hpp"
 #include "contagem/Contagem.hpp"
 #include "historico/FiltroHistorico.hpp"
+#include "historico/IRepositorioHistorico.hpp"
+#include "historico/IServicoHistorico.hpp"
 #include "historico/Registro.hpp"
-#include "historico/RepositorioHistorico.hpp"
+#include "pasto/IRepositorioPastos.hpp"
 #include "usuario/Sessao.hpp"
 
 /**
  * @class ServicoHistorico
  * @brief Serviço responsável pelo histórico de contagens.
  *
- * Salva as contagens confirmadas pelo usuário, permite consultá-las e mede o
- * erro da contagem automática. Também é uma Consulta: as contagens salvas são
- * buscadas com query(filtro), como as demais buscas do sistema.
+ * Implementa IServicoHistorico: salva as contagens confirmadas pelo usuário,
+ * permite consultá-las e mede o erro da contagem automática.
  *
- * O serviço é criado com a Sessao do usuário que entrou no sistema; por isso as
- * operações não perguntam quem está pedindo, o próprio serviço consulta a Sessao
- * e libera só o que o papel permite:
+ * Os repositórios (de histórico e de pastos) são injetados pelo construtor; o
+ * serviço depende apenas das interfaces IRepositorioHistorico e
+ * IRepositorioPastos. O serviço é criado com a Sessao do usuário, e libera só
+ * o que o papel permite:
  *
  * | Operação    | Gestor | Administrador | Funcionário |
  * |-------------|:------:|:-------------:|:-----------:|
@@ -38,40 +39,39 @@
  *
  * @par Exemplo
  * @code
- * Usuario joao(5, "Funcionário", 1);
- * ServicoHistorico historico(Sessao(joao));
+ * ServicoHistorico historico(Sessao(Usuario(5, "Funcionário", 1)),
+ *                            repositorioHistorico, repositorioPastos);
  *
  * Registro r;
- * bool salvou = historico.save(contagem, idPasto, 185, r);   // true
- *
- * ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)));
- * FiltroHistorico outubro(Data(2026, 10, 1), Data(2026, 10, 31));
- * Colecao<Registro> lista = gestor.query(outubro);
- * double erro;
- * bool medido = gestor.errorRate(outubro, erro);             // erro = diferença média em %
+ * bool salvou = historico.save(contagem, idPasto, 185, r);
  * @endcode
  *
- * @see Consulta
+ * @see IServicoHistorico
  * @see Sessao
  * @see FiltroHistorico
  * @see Registro
  */
-class ServicoHistorico : public Consulta<Registro, FiltroHistorico> {
+class ServicoHistorico : public IServicoHistorico {
 public:
     /**
      * @brief Cria o serviço para o usuário da sessão.
-     * @param sessao Quem está usando o sistema. O serviço guarda uma cópia.
+     * @param sessao               Quem está usando o sistema. O serviço guarda uma cópia.
+     * @param repositorioHistorico Onde as contagens ficam guardadas; deve viver mais que o serviço.
+     * @param repositorioPastos    Onde os pastos ficam guardados (conferência e marca "com contagens");
+     *                             deve viver mais que o serviço.
      */
-    explicit ServicoHistorico(const Sessao& sessao);
+    ServicoHistorico(const Sessao& sessao,
+                     IRepositorioHistorico& repositorioHistorico,
+                     IRepositorioPastos& repositorioPastos);
 
-    /** @brief Cópia proibida: o serviço está ligado ao repositório compartilhado e à sua sessão. */
+    /** @brief Cópia proibida: o serviço está ligado aos repositórios injetados e à sua sessão. */
     ServicoHistorico(const ServicoHistorico&) = delete;
 
-    /** @brief Atribuição proibida: o serviço está ligado ao repositório compartilhado e à sua sessão. */
+    /** @brief Atribuição proibida: o serviço está ligado aos repositórios injetados e à sua sessão. */
     ServicoHistorico& operator=(const ServicoHistorico&) = delete;
 
     /** @brief Destrutor. */
-    ~ServicoHistorico() = default;
+    ~ServicoHistorico() override = default;
 
     /**
      * @brief Salva uma contagem confirmada no histórico.
@@ -98,7 +98,7 @@ public:
      *         sem foto, total negativo, pasto inexistente ou de outra fazenda).
      */
     bool save(const Contagem& contagem, int idPasto,
-              int totalConfirmado, Registro& registro);
+              int totalConfirmado, Registro& registro) override;
 
     /**
      * @brief Consulta as contagens salvas.
@@ -111,7 +111,7 @@ public:
      * @return As contagens encontradas, na ordem em que foram salvas. A lista
      *         vem vazia se não houver contagens ou se o usuário não tiver permissão.
      */
-    Colecao<Registro> query(const FiltroHistorico& filtro);
+    Colecao<Registro> query(const FiltroHistorico& filtro) override;
 
     /**
      * @brief Calcula o erro da contagem automática para o mesmo filtro da consulta.
@@ -128,7 +128,7 @@ public:
      * @return true se calculou; false se o usuário não tem permissão ou se não há
      *         nenhuma contagem utilizável no filtro.
      */
-    bool errorRate(const FiltroHistorico& filtro, double& taxa);
+    bool errorRate(const FiltroHistorico& filtro, double& taxa) override;
 
 private:
     /**
@@ -141,8 +141,9 @@ private:
      */
     std::vector<Registro> filtrar(const FiltroHistorico& filtro) const;
 
-    Sessao sessao;                       ///< Quem está usando o sistema (cópia).
-    RepositorioHistorico& repositorio;   ///< Onde as contagens ficam guardadas.
+    Sessao sessao;                               ///< Quem está usando o sistema (cópia).
+    IRepositorioHistorico& repositorioHistorico; ///< Onde as contagens ficam guardadas (injetado).
+    IRepositorioPastos& repositorioPastos;       ///< Onde os pastos ficam guardados (injetado).
 };
 
 #endif

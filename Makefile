@@ -286,12 +286,25 @@ compile-test-unit-controlador-contagem:
 run-test-unit-controlador-contagem:
 	./bin/test_unit_controlador_contagem
 
+SRC_UNIT_CONTROLADOR_HISTORICO = $(SRC_MODELO_CONTAGEM) src/core/Data.cpp src/core/DataHora.cpp \
+                                 src/historico/Registro.cpp src/historico/FiltroHistorico.cpp \
+                                 src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp \
+                                 src/gui/EstadoContagem.cpp src/gui/ControladorHistorico.cpp
+
+# compila o teste unitario de ControladorHistorico
+compile-test-unit-controlador-historico:
+	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_HISTORICO) test/test_unit_controlador_historico.cpp -o bin/test_unit_controlador_historico
+
+# roda o teste unitario de ControladorHistorico
+run-test-unit-controlador-historico:
+	./bin/test_unit_controlador_historico
+
 # compila e roda todos os testes unitarios dos controladores
 compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
-								 compile-test-unit-controlador-contagem
+								 compile-test-unit-controlador-contagem compile-test-unit-controlador-historico
 
 run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
-							 run-test-unit-controlador-contagem
+							 run-test-unit-controlador-contagem run-test-unit-controlador-historico
 
 # inclui os testes unitarios dos controladores no test-all
 test-all: compile-test-unit-controladores run-test-unit-controladores

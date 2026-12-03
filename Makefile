@@ -1,329 +1,326 @@
-# compartilhado por todas as funcionalidades
-SRC_BASE = src/usuario/Usuario.cpp src/usuario/Sessao.cpp
+# Pastas de Include
+INCLUDES = -Icore/include -IdataAccess/include -IlogicaNegocio/include -Igui/include
 
-# modelo da contagem (Imagem, Retangulo, Contagem): usado por historico e contagem_gado
-SRC_MODELO_CONTAGEM = src/contagem/Imagem.cpp src/contagem/Retangulo.cpp src/contagem/Contagem.cpp
+# --- core ---
+CORE_SRC = core/src/Data.cpp \
+           core/src/DataHora.cpp
 
-# modelo dos pastos (sem o servico): usado por historico, que so precisa do repositorio
-SRC_MODELO_PASTO = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp src/pasto/RepositorioPastos.cpp
+# --- logicaNegocio ---
+USUARIO_SRC = logicaNegocio/src/usuario/Usuario.cpp \
+              logicaNegocio/src/usuario/Sessao.cpp
 
-# gestao de pastos
-SRC_PASTO = $(SRC_MODELO_PASTO) src/pasto/ServicoPastos.cpp
+PASTO_SRC = logicaNegocio/src/pasto/DadosPasto.cpp \
+            logicaNegocio/src/pasto/Pasto.cpp
 
-# historico de contagens
-SRC_HISTORICO = src/core/Data.cpp src/core/DataHora.cpp \
-                $(SRC_MODELO_CONTAGEM) \
-                src/historico/Registro.cpp src/historico/FiltroHistorico.cpp \
-                src/historico/RepositorioHistorico.cpp src/historico/ServicoHistorico.cpp
+SERVICO_PASTOS_SRC = logicaNegocio/src/pasto/ServicoPastos.cpp
 
-# contagem de gado (servico + motor)
-SRC_CONTAGEM = src/contagem_gado/servico_contagem_gado.cpp
+CONTAGEM_SRC = logicaNegocio/src/contagem/Imagem.cpp \
+               logicaNegocio/src/contagem/Retangulo.cpp \
+               logicaNegocio/src/contagem/Contagem.cpp
 
-# camada de GUI (controladores e views de console)
-SRC_GUI = src/gui/ControladorPastos.cpp src/gui/EstadoContagem.cpp \
-          src/gui/ControladorContagem.cpp src/gui/ControladorHistorico.cpp \
-          src/gui/ControladorPrincipal.cpp src/gui/ConsoleIO.cpp \
-          src/gui/ViewPastosConsole.cpp src/gui/ViewContagemConsole.cpp \
-          src/gui/GeradorImagemPng.cpp src/gui/ViewHistoricoConsole.cpp \
-          src/gui/ViewMenuConsole.cpp
+SERVICO_CONTAGEM_SRC = logicaNegocio/src/contagem_gado/servico_contagem_gado.cpp
 
-# fontes minimas de cada teste unitario (cada um so linka a propria classe e o que ela contem)
-SRC_UNIT_PASTO = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp
-SRC_UNIT_REPOSITORIO_PASTOS = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp src/pasto/RepositorioPastos.cpp
-SRC_UNIT_REPOSITORIO_HISTORICO = src/core/Data.cpp src/core/DataHora.cpp src/historico/Registro.cpp src/historico/RepositorioHistorico.cpp
-SRC_UNIT_REGISTRO = src/core/Data.cpp src/core/DataHora.cpp src/historico/Registro.cpp
-SRC_UNIT_RETANGULO = src/contagem/Retangulo.cpp
-SRC_UNIT_IMAGEM = src/contagem/Imagem.cpp
-SRC_UNIT_CONTAGEM = $(SRC_MODELO_CONTAGEM)
-SRC_UNIT_DATA = src/core/Data.cpp
-SRC_UNIT_DATAHORA = src/core/Data.cpp src/core/DataHora.cpp
+HISTORICO_SRC = logicaNegocio/src/historico/Registro.cpp \
+                logicaNegocio/src/historico/FiltroHistorico.cpp
 
-# flags de compilacao
-FLAGS = -Iinclude -std=c++17
+SERVICO_HISTORICO_SRC = logicaNegocio/src/historico/ServicoHistorico.cpp
 
-# mostra os comandos disponiveis
+LOGICA_NEGOCIO_SRC = $(USUARIO_SRC) \
+                     $(PASTO_SRC) $(SERVICO_PASTOS_SRC) \
+                     $(CONTAGEM_SRC) $(SERVICO_CONTAGEM_SRC) \
+                     $(HISTORICO_SRC) $(SERVICO_HISTORICO_SRC)
+
+# --- dataAccess ---
+REPOSITORIO_PASTOS_SRC    = dataAccess/src/pasto/RepositorioPastos.cpp
+REPOSITORIO_HISTORICO_SRC = dataAccess/src/historico/RepositorioHistorico.cpp
+
+DATA_ACCESS_SRC = $(REPOSITORIO_PASTOS_SRC) \
+                  $(REPOSITORIO_HISTORICO_SRC)
+
+# --- gui ---
+CONTROLADORES_SRC = gui/src/ControladorPastos.cpp \
+                    gui/src/EstadoContagem.cpp \
+                    gui/src/ControladorContagem.cpp \
+                    gui/src/ControladorHistorico.cpp \
+                    gui/src/ControladorPrincipal.cpp
+
+VIEWS_SRC = gui/src/ConsoleIO.cpp \
+            gui/src/ViewPastosConsole.cpp \
+            gui/src/ViewContagemConsole.cpp \
+            gui/src/ViewHistoricoConsole.cpp \
+            gui/src/ViewMenuConsole.cpp \
+            gui/src/GeradorImagemPng.cpp
+
+GUI_SRC = $(CONTROLADORES_SRC) \
+          $(VIEWS_SRC)
+
+# --- app ---
+APP_SRC = app/src/main.cpp
+
+
+#  Ajuda
 help:
-	@echo "Comandos disponiveis:"
-	@echo "  make compile                      - compila a aplicacao"
-	@echo "  make run                          - executa a aplicacao"
-	@echo "  make compile-test-pasto           - compila os testes do servico de pastos"
-	@echo "  make run-test-pasto               - executa os testes do servico de pastos"
-	@echo "  make compile-test-historico       - compila os testes do servico de historico"
-	@echo "  make run-test-historico           - executa os testes do servico de historico"
-	@echo "  make compile-test-contagem        - compila os testes do servico de contagem"
-	@echo "  make run-test-contagem            - executa os testes do servico de contagem"
-	@echo "  make compile-test-unitarios       - compila todos os testes unitarios"
-	@echo "  make run-test-unitarios           - executa todos os testes unitarios"
-	@echo "  make compile-test-unit-<classe>   - compila o teste unitario de uma classe"
-	@echo "  make run-test-unit-<classe>       - executa o teste unitario de uma classe"
-	@echo "    <classe>: pasto, registro, retangulo, imagem, contagem,"
-	@echo "              data, datahora, iterador, colecao, regra"
-	@echo "  make compile-test-funcional       - compila a aplicacao e os testes funcionais"
-	@echo "  make run-test-funcional           - executa os testes funcionais"
-	@echo "  make compile-test-unit-controladores - compila os testes dos controladores"
-	@echo "  make run-test-unit-controladores     - executa os testes dos controladores"
-	@echo "  make test-all                     - compila e executa todos os testes"
-	@echo "  make docs                         - gera a documentacao doxygen"
+	@echo "Aplicacao:"
+	@echo "  make compile                          compila a aplicacao (bin/app)"
+	@echo "  make run                              executa a aplicacao"
+	@echo ""
+	@echo "Testes:"
+	@echo "  make test-all                         compila e executa todos os testes"
+	@echo "  make compile-test-unitarios           compila todos os testes unitarios"
+	@echo "  make run-test-unitarios               executa todos os testes unitarios"
+	@echo "  make compile-test-aceitacao           compila os testes de aceitacao"
+	@echo "  make run-test-aceitacao               executa os testes de aceitacao"
+	@echo "  make compile-test-funcional           compila a aplicacao e os testes funcionais"
+	@echo "  make run-test-funcional               executa os testes funcionais"
+	@echo ""
+	@echo "Testes unitarios por grupo (compile-test-<teste-unitario> / run-test-<teste-unitario>):"
+	@echo "  unit-core          data, datahora, iterador, colecao, regra"
+	@echo "  unit-entidades     pasto, registro, retangulo, imagem, contagem"
+	@echo "  unit-servicos      servico-pastos, servico-historico, servico-contagem"
+	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico"
+	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
+	@echo "                     controlador-historico, controlador-principal"
+	@echo ""
+	@echo "Teste individual:"
+	@echo "  make compile-test-unit-<nome>         ex.: make compile-test-unit-pasto"
+	@echo "  make run-test-unit-<nome>             ex.: make run-test-unit-pasto"
+	@echo "  make compile-test-<servico>           aceitacao: pasto, historico, contagem"
+	@echo "  make run-test-<servico>"
+	@echo ""
+	@echo "Outros:"
+	@echo "  make docs                             gera a documentacao Doxygen em doc/"
+	@echo "  make clean                            apaga os executaveis de bin/"
 
-# compila a aplicacao
+
+#  Aplicacao
+
 compile:
-	g++ $(FLAGS) src/main.cpp $(SRC_BASE) $(SRC_PASTO) $(SRC_HISTORICO) $(SRC_CONTAGEM) $(SRC_GUI) -o bin/app
+	g++ -std=c++17 $(INCLUDES) $(APP_SRC) $(CORE_SRC) $(LOGICA_NEGOCIO_SRC) $(DATA_ACCESS_SRC) $(GUI_SRC) -o bin/app
 
-# roda a aplicacao
 run:
 	./bin/app
 
-# compila os testes do pasto
-compile-test-pasto:
-	g++ $(FLAGS) $(SRC_BASE) $(SRC_PASTO) test/test_pasto.cpp -o bin/test_pasto
 
-# roda os testes do pasto
-run-test-pasto:
-	./bin/test_pasto
-
-# compila os testes do historico
-compile-test-historico:
-	g++ $(FLAGS) $(SRC_BASE) $(SRC_MODELO_PASTO) $(SRC_HISTORICO) test/test_historico.cpp -o bin/test_historico
-
-# roda os testes do historico
-run-test-historico:
-	./bin/test_historico
-
-# compila os testes da contagem de gado
-compile-test-contagem:
-	g++ $(FLAGS) $(SRC_BASE) $(SRC_MODELO_CONTAGEM) $(SRC_CONTAGEM) test/test_contagem.cpp -o bin/test_contagem
-
-# roda os testes da contagem de gado
-run-test-contagem:
-	./bin/test_contagem
-
-# compila o teste unitario de Pasto
-compile-test-unit-pasto:
-	g++ $(FLAGS) $(SRC_UNIT_PASTO) test/test_unit_pasto.cpp -o bin/test_unit_pasto
-
-# roda o teste unitario de Pasto
-run-test-unit-pasto:
-	./bin/test_unit_pasto
-
-# compila o teste unitario de Registro
-compile-test-unit-registro:
-	g++ $(FLAGS) $(SRC_UNIT_REGISTRO) test/test_unit_registro.cpp -o bin/test_unit_registro
-
-# roda o teste unitario de Registro
-run-test-unit-registro:
-	./bin/test_unit_registro
-
-# compila o teste unitario de Retangulo
-compile-test-unit-retangulo:
-	g++ $(FLAGS) $(SRC_UNIT_RETANGULO) test/test_unit_retangulo.cpp -o bin/test_unit_retangulo
-
-# roda o teste unitario de Retangulo
-run-test-unit-retangulo:
-	./bin/test_unit_retangulo
-
-# compila o teste unitario de Imagem
-compile-test-unit-imagem:
-	g++ $(FLAGS) $(SRC_UNIT_IMAGEM) test/test_unit_imagem.cpp -o bin/test_unit_imagem
-
-# roda o teste unitario de Imagem
-run-test-unit-imagem:
-	./bin/test_unit_imagem
-
-# compila o teste unitario de Contagem
-compile-test-unit-contagem:
-	g++ $(FLAGS) $(SRC_UNIT_CONTAGEM) test/test_unit_contagem.cpp -o bin/test_unit_contagem
-
-# roda o teste unitario de Contagem
-run-test-unit-contagem:
-	./bin/test_unit_contagem
-
-# compila o teste unitario de Data
+#  Testes unitarios: core
 compile-test-unit-data:
-	g++ $(FLAGS) $(SRC_UNIT_DATA) test/test_unit_data.cpp -o bin/test_unit_data
+	g++ -std=c++17 $(INCLUDES) core/src/Data.cpp test/unit/core/test_unit_data.cpp -o bin/test_unit_data
 
-# roda o teste unitario de Data
 run-test-unit-data:
 	./bin/test_unit_data
 
-# compila o teste unitario de DataHora
 compile-test-unit-datahora:
-	g++ $(FLAGS) $(SRC_UNIT_DATAHORA) test/test_unit_datahora.cpp -o bin/test_unit_datahora
+	g++ -std=c++17 $(INCLUDES) $(CORE_SRC) test/unit/core/test_unit_datahora.cpp -o bin/test_unit_datahora
 
-# roda o teste unitario de DataHora
 run-test-unit-datahora:
 	./bin/test_unit_datahora
 
-# compila o teste unitario de Iterador
 compile-test-unit-iterador:
-	g++ $(FLAGS) test/test_unit_iterador.cpp -o bin/test_unit_iterador
+	g++ -std=c++17 $(INCLUDES) test/unit/core/test_unit_iterador.cpp -o bin/test_unit_iterador
 
-# roda o teste unitario de Iterador
 run-test-unit-iterador:
 	./bin/test_unit_iterador
 
-# compila o teste unitario de Colecao
 compile-test-unit-colecao:
-	g++ $(FLAGS) test/test_unit_colecao.cpp -o bin/test_unit_colecao
+	g++ -std=c++17 $(INCLUDES) test/unit/core/test_unit_colecao.cpp -o bin/test_unit_colecao
 
-# roda o teste unitario de Colecao
 run-test-unit-colecao:
 	./bin/test_unit_colecao
 
-# compila o teste unitario de Regra
 compile-test-unit-regra:
-	g++ $(FLAGS) test/test_unit_regra.cpp -o bin/test_unit_regra
+	g++ -std=c++17 $(INCLUDES) test/unit/core/test_unit_regra.cpp -o bin/test_unit_regra
 
-# roda o teste unitario de Regra
 run-test-unit-regra:
 	./bin/test_unit_regra
 
-# compila o teste unitario de RepositorioPastos
-compile-test-unit-repositorio-pastos:
-	g++ $(FLAGS) $(SRC_UNIT_REPOSITORIO_PASTOS) test/test_unit_repositorio_pastos.cpp -o bin/test_unit_repositorio_pastos
+compile-test-unit-core: compile-test-unit-data compile-test-unit-datahora compile-test-unit-iterador \
+                        compile-test-unit-colecao compile-test-unit-regra
 
-# roda o teste unitario de RepositorioPastos
-run-test-unit-repositorio-pastos:
-	./bin/test_unit_repositorio_pastos
+run-test-unit-core: run-test-unit-data run-test-unit-datahora run-test-unit-iterador \
+                    run-test-unit-colecao run-test-unit-regra
 
-# compila o teste unitario de RepositorioHistorico
-compile-test-unit-repositorio-historico:
-	g++ $(FLAGS) $(SRC_UNIT_REPOSITORIO_HISTORICO) test/test_unit_repositorio_historico.cpp -o bin/test_unit_repositorio_historico
 
-# roda o teste unitario de RepositorioHistorico
-run-test-unit-repositorio-historico:
-	./bin/test_unit_repositorio_historico
+#  Testes unitarios: logicaNegocio (entidades)
+compile-test-unit-pasto:
+	g++ -std=c++17 $(INCLUDES) $(PASTO_SRC) test/unit/logicaNegocio/test_unit_pasto.cpp -o bin/test_unit_pasto
 
-# compila todos os testes unitarios
-compile-test-unitarios: compile-test-unit-pasto compile-test-unit-registro compile-test-unit-retangulo \
-						compile-test-unit-imagem compile-test-unit-contagem \
-						compile-test-unit-data compile-test-unit-datahora compile-test-unit-iterador \
-						compile-test-unit-colecao compile-test-unit-regra
+run-test-unit-pasto:
+	./bin/test_unit_pasto
 
-# roda todos os testes unitarios
-run-test-unitarios: run-test-unit-pasto run-test-unit-registro run-test-unit-retangulo \
-					run-test-unit-imagem run-test-unit-contagem \
-					run-test-unit-data run-test-unit-datahora run-test-unit-iterador \
-					run-test-unit-colecao run-test-unit-regra
+compile-test-unit-registro:
+	g++ -std=c++17 $(INCLUDES) $(CORE_SRC) logicaNegocio/src/historico/Registro.cpp test/unit/logicaNegocio/test_unit_registro.cpp -o bin/test_unit_registro
 
-# compila os testes funcionais (precisam do bin/app)
-compile-test-funcional: compile
-	g++ $(FLAGS) test/test_funcional.cpp -o bin/test_funcional
+run-test-unit-registro:
+	./bin/test_unit_registro
 
-# roda os testes funcionais
-run-test-funcional:
-	./bin/test_funcional
+compile-test-unit-retangulo:
+	g++ -std=c++17 $(INCLUDES) logicaNegocio/src/contagem/Retangulo.cpp test/unit/logicaNegocio/test_unit_retangulo.cpp -o bin/test_unit_retangulo
 
-# compila e roda todos os testes
-test-all: compile-test-unitarios compile-test-pasto compile-test-historico compile-test-contagem compile-test-funcional \
-		  run-test-unitarios run-test-pasto run-test-historico run-test-contagem run-test-funcional
+run-test-unit-retangulo:
+	./bin/test_unit_retangulo
 
-# inclui os testes unitarios dos repositorios no test-all
-test-all: compile-test-unit-repositorio-pastos compile-test-unit-repositorio-historico \
-		  run-test-unit-repositorio-pastos run-test-unit-repositorio-historico
+compile-test-unit-imagem:
+	g++ -std=c++17 $(INCLUDES) logicaNegocio/src/contagem/Imagem.cpp test/unit/logicaNegocio/test_unit_imagem.cpp -o bin/test_unit_imagem
 
-# gera a documentacao Doxygen (precisa do doxygen instalado)
-docs:
-	doxygen Doxyfile
-# --- Sprint 6: testes unitarios dos servicos (dependencias injetadas) ---
-SRC_UNIT_SERVICO_PASTOS = $(SRC_BASE) $(SRC_PASTO)
-SRC_UNIT_SERVICO_HISTORICO = $(SRC_BASE) $(SRC_MODELO_PASTO) $(SRC_HISTORICO)
-SRC_UNIT_SERVICO_CONTAGEM = $(SRC_BASE) $(SRC_MODELO_CONTAGEM) $(SRC_CONTAGEM)
+run-test-unit-imagem:
+	./bin/test_unit_imagem
 
-# compila o teste unitario de ServicoPastos
+compile-test-unit-contagem:
+	g++ -std=c++17 $(INCLUDES) $(CONTAGEM_SRC) test/unit/logicaNegocio/test_unit_contagem.cpp -o bin/test_unit_contagem
+
+run-test-unit-contagem:
+	./bin/test_unit_contagem
+
+compile-test-unit-entidades: compile-test-unit-pasto compile-test-unit-registro compile-test-unit-retangulo \
+                             compile-test-unit-imagem compile-test-unit-contagem
+
+run-test-unit-entidades: run-test-unit-pasto run-test-unit-registro run-test-unit-retangulo \
+                         run-test-unit-imagem run-test-unit-contagem
+
+
+#  Testes unitarios: logicaNegocio (servicos com dependencias injetadas)
 compile-test-unit-servico-pastos:
-	g++ $(FLAGS) $(SRC_UNIT_SERVICO_PASTOS) test/test_unit_servico_pastos.cpp -o bin/test_unit_servico_pastos
+	g++ -std=c++17 $(INCLUDES) $(USUARIO_SRC) $(PASTO_SRC) $(SERVICO_PASTOS_SRC) $(REPOSITORIO_PASTOS_SRC) \
+		test/unit/logicaNegocio/test_unit_servico_pastos.cpp -o bin/test_unit_servico_pastos
 
-# roda o teste unitario de ServicoPastos
 run-test-unit-servico-pastos:
 	./bin/test_unit_servico_pastos
 
-# compila o teste unitario de ServicoHistorico
 compile-test-unit-servico-historico:
-	g++ $(FLAGS) $(SRC_UNIT_SERVICO_HISTORICO) test/test_unit_servico_historico.cpp -o bin/test_unit_servico_historico
+	g++ -std=c++17 $(INCLUDES) $(CORE_SRC) $(USUARIO_SRC) $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) $(SERVICO_HISTORICO_SRC) $(DATA_ACCESS_SRC) \
+		test/unit/logicaNegocio/test_unit_servico_historico.cpp -o bin/test_unit_servico_historico
 
-# roda o teste unitario de ServicoHistorico
 run-test-unit-servico-historico:
 	./bin/test_unit_servico_historico
 
-# compila o teste unitario de ServicoContagem
 compile-test-unit-servico-contagem:
-	g++ $(FLAGS) $(SRC_UNIT_SERVICO_CONTAGEM) test/test_unit_servico_contagem.cpp -o bin/test_unit_servico_contagem
+	g++ -std=c++17 $(INCLUDES) $(USUARIO_SRC) $(CONTAGEM_SRC) $(SERVICO_CONTAGEM_SRC) \
+		test/unit/logicaNegocio/test_unit_servico_contagem.cpp -o bin/test_unit_servico_contagem
 
-# roda o teste unitario de ServicoContagem
 run-test-unit-servico-contagem:
 	./bin/test_unit_servico_contagem
 
-# compila e roda todos os testes unitarios dos servicos
-compile-test-unit-servicos: compile-test-unit-servico-pastos compile-test-unit-servico-historico compile-test-unit-servico-contagem
+compile-test-unit-servicos: compile-test-unit-servico-pastos compile-test-unit-servico-historico \
+                            compile-test-unit-servico-contagem
 
-run-test-unit-servicos: run-test-unit-servico-pastos run-test-unit-servico-historico run-test-unit-servico-contagem
-
-# inclui os testes unitarios dos servicos no test-all
-test-all: compile-test-unit-servicos run-test-unit-servicos
+run-test-unit-servicos: run-test-unit-servico-pastos run-test-unit-servico-historico \
+                        run-test-unit-servico-contagem
 
 
-# --- Sprint 6: testes unitarios dos controladores ---
-SRC_UNIT_CONTROLADOR_PASTOS = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp src/gui/ControladorPastos.cpp
+#  Testes unitarios: dataAccess
+compile-test-unit-repositorio-pastos:
+	g++ -std=c++17 $(INCLUDES) $(PASTO_SRC) $(REPOSITORIO_PASTOS_SRC) \
+		test/unit/dataAccess/test_unit_repositorio_pastos.cpp -o bin/test_unit_repositorio_pastos
 
-# compila o teste unitario de ControladorPastos
+run-test-unit-repositorio-pastos:
+	./bin/test_unit_repositorio_pastos
+
+compile-test-unit-repositorio-historico:
+	g++ -std=c++17 $(INCLUDES) $(CORE_SRC) logicaNegocio/src/historico/Registro.cpp $(REPOSITORIO_HISTORICO_SRC) \
+		test/unit/dataAccess/test_unit_repositorio_historico.cpp -o bin/test_unit_repositorio_historico
+
+run-test-unit-repositorio-historico:
+	./bin/test_unit_repositorio_historico
+
+compile-test-unit-repositorios: compile-test-unit-repositorio-pastos compile-test-unit-repositorio-historico
+
+run-test-unit-repositorios: run-test-unit-repositorio-pastos run-test-unit-repositorio-historico
+
+
+#  Testes unitarios: gui
 compile-test-unit-controlador-pastos:
-	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_PASTOS) test/test_unit_controlador_pastos.cpp -o bin/test_unit_controlador_pastos
+	g++ -std=c++17 $(INCLUDES) $(PASTO_SRC) gui/src/ControladorPastos.cpp \
+		test/unit/gui/test_unit_controlador_pastos.cpp -o bin/test_unit_controlador_pastos
 
-# roda o teste unitario de ControladorPastos
 run-test-unit-controlador-pastos:
 	./bin/test_unit_controlador_pastos
 
-SRC_UNIT_ESTADO_CONTAGEM = $(SRC_MODELO_CONTAGEM) src/gui/EstadoContagem.cpp
-
-# compila o teste unitario de EstadoContagem
 compile-test-unit-estado-contagem:
-	g++ $(FLAGS) $(SRC_UNIT_ESTADO_CONTAGEM) test/test_unit_estado_contagem.cpp -o bin/test_unit_estado_contagem
+	g++ -std=c++17 $(INCLUDES) $(CONTAGEM_SRC) gui/src/EstadoContagem.cpp \
+		test/unit/gui/test_unit_estado_contagem.cpp -o bin/test_unit_estado_contagem
 
-# roda o teste unitario de EstadoContagem
 run-test-unit-estado-contagem:
 	./bin/test_unit_estado_contagem
 
-SRC_UNIT_CONTROLADOR_CONTAGEM = $(SRC_MODELO_CONTAGEM) src/gui/EstadoContagem.cpp src/gui/ControladorContagem.cpp
-
-# compila o teste unitario de ControladorContagem
 compile-test-unit-controlador-contagem:
-	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_CONTAGEM) test/test_unit_controlador_contagem.cpp -o bin/test_unit_controlador_contagem
+	g++ -std=c++17 $(INCLUDES) $(CONTAGEM_SRC) gui/src/EstadoContagem.cpp gui/src/ControladorContagem.cpp \
+		test/unit/gui/test_unit_controlador_contagem.cpp -o bin/test_unit_controlador_contagem
 
-# roda o teste unitario de ControladorContagem
 run-test-unit-controlador-contagem:
 	./bin/test_unit_controlador_contagem
 
-SRC_UNIT_CONTROLADOR_HISTORICO = $(SRC_MODELO_CONTAGEM) src/core/Data.cpp src/core/DataHora.cpp \
-                                 src/historico/Registro.cpp src/historico/FiltroHistorico.cpp \
-                                 src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp \
-                                 src/gui/EstadoContagem.cpp src/gui/ControladorHistorico.cpp
-
-# compila o teste unitario de ControladorHistorico
 compile-test-unit-controlador-historico:
-	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_HISTORICO) test/test_unit_controlador_historico.cpp -o bin/test_unit_controlador_historico
+	g++ -std=c++17 $(INCLUDES) $(CORE_SRC) $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) \
+		gui/src/EstadoContagem.cpp gui/src/ControladorHistorico.cpp \
+		test/unit/gui/test_unit_controlador_historico.cpp -o bin/test_unit_controlador_historico
 
-# roda o teste unitario de ControladorHistorico
 run-test-unit-controlador-historico:
 	./bin/test_unit_controlador_historico
 
-SRC_UNIT_CONTROLADOR_PRINCIPAL = src/usuario/Usuario.cpp src/gui/ControladorPrincipal.cpp
-
-# compila o teste unitario de ControladorPrincipal
 compile-test-unit-controlador-principal:
-	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_PRINCIPAL) test/test_unit_controlador_principal.cpp -o bin/test_unit_controlador_principal
+	g++ -std=c++17 $(INCLUDES) logicaNegocio/src/usuario/Usuario.cpp gui/src/ControladorPrincipal.cpp \
+		test/unit/gui/test_unit_controlador_principal.cpp -o bin/test_unit_controlador_principal
 
-# roda o teste unitario de ControladorPrincipal
 run-test-unit-controlador-principal:
 	./bin/test_unit_controlador_principal
 
-# compila e roda todos os testes unitarios dos controladores
 compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
-								 compile-test-unit-controlador-contagem compile-test-unit-controlador-historico \
-								 compile-test-unit-controlador-principal
+                                 compile-test-unit-controlador-contagem compile-test-unit-controlador-historico \
+                                 compile-test-unit-controlador-principal
 
 run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
-							 run-test-unit-controlador-contagem run-test-unit-controlador-historico \
-							 run-test-unit-controlador-principal
+                             run-test-unit-controlador-contagem run-test-unit-controlador-historico \
+                             run-test-unit-controlador-principal
 
-# inclui os testes unitarios dos controladores no test-all
-test-all: compile-test-unit-controladores run-test-unit-controladores
+
+#  Todos os testes unitarios
+compile-test-unitarios: compile-test-unit-core compile-test-unit-entidades compile-test-unit-servicos \
+                        compile-test-unit-repositorios compile-test-unit-controladores
+
+run-test-unitarios: run-test-unit-core run-test-unit-entidades run-test-unit-servicos \
+                    run-test-unit-repositorios run-test-unit-controladores
+
+
+#  Testes de aceitacao (um por servico)
+compile-test-pasto:
+	g++ -std=c++17 $(INCLUDES) $(USUARIO_SRC) $(PASTO_SRC) $(SERVICO_PASTOS_SRC) $(REPOSITORIO_PASTOS_SRC) \
+		test/aceitacao/test_pasto.cpp -o bin/test_pasto
+
+run-test-pasto:
+	./bin/test_pasto
+
+compile-test-historico:
+	g++ -std=c++17 $(INCLUDES) $(CORE_SRC) $(USUARIO_SRC) $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) $(SERVICO_HISTORICO_SRC) $(DATA_ACCESS_SRC) \
+		test/aceitacao/test_historico.cpp -o bin/test_historico
+
+run-test-historico:
+	./bin/test_historico
+
+compile-test-contagem:
+	g++ -std=c++17 $(INCLUDES) $(USUARIO_SRC) $(CONTAGEM_SRC) $(SERVICO_CONTAGEM_SRC) \
+		test/aceitacao/test_contagem.cpp -o bin/test_contagem
+
+run-test-contagem:
+	./bin/test_contagem
+
+compile-test-aceitacao: compile-test-pasto compile-test-historico compile-test-contagem
+
+run-test-aceitacao: run-test-pasto run-test-historico run-test-contagem
+
+
+#  Testes funcionais (caixa-preta sobre bin/app)
+compile-test-funcional: compile
+	g++ -std=c++17 $(INCLUDES) test/func/test_funcional.cpp -o bin/test_funcional
+
+run-test-funcional:
+	./bin/test_funcional
+
+#  Todos os testes
+test-all: compile-test-unitarios compile-test-aceitacao compile-test-funcional \
+          run-test-unitarios run-test-aceitacao run-test-funcional
+
+#  Documentacao e limpeza
+docs:
+	doxygen Doxyfile
+
+clean:
+	rm -f bin/app bin/test_*

@@ -33,7 +33,10 @@ public:
     /** @brief Cria o motor, que começa detectando nenhum animal. */
     MotorSimulado() : animais(0) {}
 
-    /** @copydoc contagem_gado::IMotorConfiguravel::definirQuantidade */
+    /**
+     * @brief Define quantos animais as próximas análises detectam.
+     * @param quantidade Quantidade de animais.
+     */
     void definirQuantidade(int quantidade) override { animais = quantidade; }
 
     /** @brief Produz uma contagem com a quantidade definida. */

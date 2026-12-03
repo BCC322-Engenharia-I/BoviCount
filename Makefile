@@ -60,6 +60,8 @@ help:
 	@echo "              data, datahora, iterador, colecao, regra"
 	@echo "  make compile-test-funcional       - compila a aplicacao e os testes funcionais"
 	@echo "  make run-test-funcional           - executa os testes funcionais"
+	@echo "  make compile-test-unit-controladores - compila os testes dos controladores"
+	@echo "  make run-test-unit-controladores     - executa os testes dos controladores"
 	@echo "  make test-all                     - compila e executa todos os testes"
 	@echo "  make docs                         - gera a documentacao doxygen"
 
@@ -280,9 +282,6 @@ compile-test-unit-estado-contagem:
 # roda o teste unitario de EstadoContagem
 run-test-unit-estado-contagem:
 	./bin/test_unit_estado_contagem
-
-# compila e roda todos os testes unitarios dos controladores
-compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem
 
 SRC_UNIT_CONTROLADOR_CONTAGEM = $(SRC_MODELO_CONTAGEM) src/gui/EstadoContagem.cpp src/gui/ControladorContagem.cpp
 

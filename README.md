@@ -18,6 +18,7 @@ A especificação de requisitos descreve um sistema mais amplo, e a implementaç
 - **Histórico:** a contagem é salva depois da confirmação do usuário, que pode corrigir o total calculado. A consulta filtra por período, pasto e funcionário.
 - **Erro da contagem:** média da diferença percentual entre o total calculado e o confirmado.
 - **Separação por fazenda:** cada usuário só acessa os pastos e registros da própria fazenda.
+- **Camadas separadas por interfaces:** a interface (views e controladores), a lógica de negócio (serviços) e o acesso a dados (repositórios) se comunicam só por interfaces, e as dependências são injetadas pelo construtor na montagem feita pelo `main`.
 - **Regras próprias no cadastro de pastos:** a interface `Regra<DadosPasto>` permite acrescentar validações em C++. Ainda não é usada pela aplicação, só pelos testes.
 
 ### Permissões
@@ -82,19 +83,30 @@ Compila e executa todos os testes. Se algum falhar, a execução é interrompida
 
 | Nível | O que cobre |
 |---|---|
-| Unitários | `Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`, `Pasto`, `Registro`, `Retangulo`, `Imagem` e `Contagem` |
-| Por serviço | pastos, histórico e contagem |
+| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), repositórios em memória, serviços com dependências injetadas e controladores da GUI com serviços e views simulados |
+| Aceitação | pastos, histórico e contagem (um arquivo por serviço) |
 | Funcionais | executam o `bin/app` pela entrada padrão, como um usuário faria |
 
 Também é possível rodar por partes:
 
 ```bash
-make compile-test-unitarios && make run-test-unitarios   # todos os unitários
-make compile-test-unit-data && make run-test-unit-data   # uma classe só (pasto, registro, retangulo, imagem, contagem, data, datahora, iterador, colecao, regra)
-make compile-test-pasto     && make run-test-pasto
-make compile-test-historico && make run-test-historico
-make compile-test-contagem  && make run-test-contagem
-make compile-test-funcional && make run-test-funcional
+# unitários
+make compile-test-unitarios          && make run-test-unitarios          # todos os unitarios
+make compile-test-unit-data          && make run-test-unit-data          # unitarios de data
+make compile-test-unit-core          && make run-test-unit-core          # unitarios de core
+make compile-test-unit-entidades     && make run-test-unit-entidades     # unitarios de entidades
+make compile-test-unit-servicos      && make run-test-unit-servicos      # unitarios de servicos
+make compile-test-unit-repositorios  && make run-test-unit-repositorios  # unitarios de repositorios
+make compile-test-unit-controladores && make run-test-unit-controladores # unitarios de controladores
+
+# aceitacao
+make compile-test-aceitacao          && make run-test-aceitacao          # todos os de aceitacao
+make compile-test-pasto              && make run-test-pasto              # aceitacao de pasto
+make compile-test-historico          && make run-test-historico          # aceitacao de historico
+make compile-test-contagem           && make run-test-contagem           # aceitacao de contagem
+
+# funcional
+make compile-test-funcional          && make run-test-funcional          # funcional
 ```
 
 A integração contínua (GitHub Actions) compila a aplicação e roda esses testes a cada push e pull request.
@@ -102,18 +114,18 @@ A integração contínua (GitHub Actions) compila a aplicação e roda esses tes
 ## Estrutura do projeto
 
 ```
-include/        cabeçalhos
-src/            implementação e main.cpp
-  core/         Data, DataHora e os modelos de coleção, iterador, consulta e regra
-  usuario/      Usuario e Sessao
-  pasto/        dados, repositório e serviço de pastos
-  contagem/     Imagem, Retangulo e Contagem
-  contagem_gado/  interface do motor de visão e serviço de contagem
-  historico/    registros, repositório e serviço de histórico
-test/           testes unitários, por serviço e funcionais
+core/           Data, DataHora e os modelos de coleção, iterador, consulta e regra
+dataAccess/     interfaces e repositórios em memória (pastos, histórico)
+logicaNegocio/  entidades, interfaces de serviço e serviços (usuário, pasto, contagem, histórico)
+gui/            interfaces de view e de controlador, controladores e views de console
+app/            main.cpp: monta os objetos e inicia o controlador principal
+test/
+  unit/         testes unitários por camada (core, dataAccess, logicaNegocio, gui)
+  aceitacao/    testes por serviço
+  func/         testes funcionais (caixa-preta sobre bin/app)
 ```
 
-Alguns módulos de `core/` e a interface do motor existem só como cabeçalhos, em `include/`.
+Cada componente tem seus cabeçalhos em `<componente>/include` e a implementação em `<componente>/src`. Alguns módulos de `core/` existem só como cabeçalhos.
 
 ## Documentação
 
@@ -125,7 +137,7 @@ Gera a documentação Doxygen em HTML. Requer o [Doxygen](https://www.doxygen.nl
 
 ## Próximos passos
 
-- Separar interfaces das classes concretas e injetar as dependências.
-- Dividir o sistema em camadas e componentes (interface gráfica, lógica de negócio e acesso a dados).
+- Registrar regras próprias também no salvamento de contagens, montadas pelo `main`.
+- Criar fábricas para montar repositórios, serviços e controladores, e separar o sistema em quatro componentes (`app`, `gui`, `logicaNegocio`, `dataAccess`).
 - Adicionar interface gráfica e persistência em disco.
-- Aplicar novos padrões de projeto (fábricas, Handle-Body, Counted Object e, como bônus, Composite).
+- Aplicar novos padrões de projeto (Handle-Body, Counted Object e, como bônus, Composite).

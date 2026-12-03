@@ -19,6 +19,14 @@ SRC_HISTORICO = src/core/Data.cpp src/core/DataHora.cpp \
 # contagem de gado (servico + motor)
 SRC_CONTAGEM = src/contagem_gado/servico_contagem_gado.cpp
 
+# camada de GUI (controladores e views de console)
+SRC_GUI = src/gui/ControladorPastos.cpp src/gui/EstadoContagem.cpp \
+          src/gui/ControladorContagem.cpp src/gui/ControladorHistorico.cpp \
+          src/gui/ControladorPrincipal.cpp src/gui/ConsoleIO.cpp \
+          src/gui/ViewPastosConsole.cpp src/gui/ViewContagemConsole.cpp \
+          src/gui/GeradorImagemPng.cpp src/gui/ViewHistoricoConsole.cpp \
+          src/gui/ViewMenuConsole.cpp
+
 # fontes minimas de cada teste unitario (cada um so linka a propria classe e o que ela contem)
 SRC_UNIT_PASTO = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp
 SRC_UNIT_REPOSITORIO_PASTOS = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp src/pasto/RepositorioPastos.cpp
@@ -52,12 +60,14 @@ help:
 	@echo "              data, datahora, iterador, colecao, regra"
 	@echo "  make compile-test-funcional       - compila a aplicacao e os testes funcionais"
 	@echo "  make run-test-funcional           - executa os testes funcionais"
+	@echo "  make compile-test-unit-controladores - compila os testes dos controladores"
+	@echo "  make run-test-unit-controladores     - executa os testes dos controladores"
 	@echo "  make test-all                     - compila e executa todos os testes"
 	@echo "  make docs                         - gera a documentacao doxygen"
 
 # compila a aplicacao
 compile:
-	g++ $(FLAGS) src/main.cpp $(SRC_BASE) $(SRC_PASTO) $(SRC_HISTORICO) $(SRC_CONTAGEM) -o bin/app
+	g++ $(FLAGS) src/main.cpp $(SRC_BASE) $(SRC_PASTO) $(SRC_HISTORICO) $(SRC_CONTAGEM) $(SRC_GUI) -o bin/app
 
 # roda a aplicacao
 run:
@@ -214,7 +224,7 @@ test-all: compile-test-unit-repositorio-pastos compile-test-unit-repositorio-his
 # gera a documentacao Doxygen (precisa do doxygen instalado)
 docs:
 	doxygen Doxyfile
-# --- Sprint 6 (P2): testes unitarios dos servicos (dependencias injetadas) ---
+# --- Sprint 6: testes unitarios dos servicos (dependencias injetadas) ---
 SRC_UNIT_SERVICO_PASTOS = $(SRC_BASE) $(SRC_PASTO)
 SRC_UNIT_SERVICO_HISTORICO = $(SRC_BASE) $(SRC_MODELO_PASTO) $(SRC_HISTORICO)
 SRC_UNIT_SERVICO_CONTAGEM = $(SRC_BASE) $(SRC_MODELO_CONTAGEM) $(SRC_CONTAGEM)
@@ -250,3 +260,70 @@ run-test-unit-servicos: run-test-unit-servico-pastos run-test-unit-servico-histo
 
 # inclui os testes unitarios dos servicos no test-all
 test-all: compile-test-unit-servicos run-test-unit-servicos
+
+
+# --- Sprint 6: testes unitarios dos controladores ---
+SRC_UNIT_CONTROLADOR_PASTOS = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp src/gui/ControladorPastos.cpp
+
+# compila o teste unitario de ControladorPastos
+compile-test-unit-controlador-pastos:
+	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_PASTOS) test/test_unit_controlador_pastos.cpp -o bin/test_unit_controlador_pastos
+
+# roda o teste unitario de ControladorPastos
+run-test-unit-controlador-pastos:
+	./bin/test_unit_controlador_pastos
+
+SRC_UNIT_ESTADO_CONTAGEM = $(SRC_MODELO_CONTAGEM) src/gui/EstadoContagem.cpp
+
+# compila o teste unitario de EstadoContagem
+compile-test-unit-estado-contagem:
+	g++ $(FLAGS) $(SRC_UNIT_ESTADO_CONTAGEM) test/test_unit_estado_contagem.cpp -o bin/test_unit_estado_contagem
+
+# roda o teste unitario de EstadoContagem
+run-test-unit-estado-contagem:
+	./bin/test_unit_estado_contagem
+
+SRC_UNIT_CONTROLADOR_CONTAGEM = $(SRC_MODELO_CONTAGEM) src/gui/EstadoContagem.cpp src/gui/ControladorContagem.cpp
+
+# compila o teste unitario de ControladorContagem
+compile-test-unit-controlador-contagem:
+	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_CONTAGEM) test/test_unit_controlador_contagem.cpp -o bin/test_unit_controlador_contagem
+
+# roda o teste unitario de ControladorContagem
+run-test-unit-controlador-contagem:
+	./bin/test_unit_controlador_contagem
+
+SRC_UNIT_CONTROLADOR_HISTORICO = $(SRC_MODELO_CONTAGEM) src/core/Data.cpp src/core/DataHora.cpp \
+                                 src/historico/Registro.cpp src/historico/FiltroHistorico.cpp \
+                                 src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp \
+                                 src/gui/EstadoContagem.cpp src/gui/ControladorHistorico.cpp
+
+# compila o teste unitario de ControladorHistorico
+compile-test-unit-controlador-historico:
+	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_HISTORICO) test/test_unit_controlador_historico.cpp -o bin/test_unit_controlador_historico
+
+# roda o teste unitario de ControladorHistorico
+run-test-unit-controlador-historico:
+	./bin/test_unit_controlador_historico
+
+SRC_UNIT_CONTROLADOR_PRINCIPAL = src/usuario/Usuario.cpp src/gui/ControladorPrincipal.cpp
+
+# compila o teste unitario de ControladorPrincipal
+compile-test-unit-controlador-principal:
+	g++ $(FLAGS) $(SRC_UNIT_CONTROLADOR_PRINCIPAL) test/test_unit_controlador_principal.cpp -o bin/test_unit_controlador_principal
+
+# roda o teste unitario de ControladorPrincipal
+run-test-unit-controlador-principal:
+	./bin/test_unit_controlador_principal
+
+# compila e roda todos os testes unitarios dos controladores
+compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
+								 compile-test-unit-controlador-contagem compile-test-unit-controlador-historico \
+								 compile-test-unit-controlador-principal
+
+run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
+							 run-test-unit-controlador-contagem run-test-unit-controlador-historico \
+							 run-test-unit-controlador-principal
+
+# inclui os testes unitarios dos controladores no test-all
+test-all: compile-test-unit-controladores run-test-unit-controladores

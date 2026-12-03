@@ -19,6 +19,11 @@ SRC_HISTORICO = src/core/Data.cpp src/core/DataHora.cpp \
 # contagem de gado (servico + motor)
 SRC_CONTAGEM = src/contagem_gado/servico_contagem_gado.cpp
 
+# camada de GUI (controladores e views de console)
+SRC_GUI = src/gui/ControladorPastos.cpp src/gui/EstadoContagem.cpp \
+          src/gui/ControladorContagem.cpp src/gui/ControladorHistorico.cpp \
+          src/gui/ControladorPrincipal.cpp src/gui/ConsoleIO.cpp
+
 # fontes minimas de cada teste unitario (cada um so linka a propria classe e o que ela contem)
 SRC_UNIT_PASTO = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp
 SRC_UNIT_REPOSITORIO_PASTOS = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp src/pasto/RepositorioPastos.cpp
@@ -57,7 +62,7 @@ help:
 
 # compila a aplicacao
 compile:
-	g++ $(FLAGS) src/main.cpp $(SRC_BASE) $(SRC_PASTO) $(SRC_HISTORICO) $(SRC_CONTAGEM) -o bin/app
+	g++ $(FLAGS) src/main.cpp $(SRC_BASE) $(SRC_PASTO) $(SRC_HISTORICO) $(SRC_CONTAGEM) $(SRC_GUI) -o bin/app
 
 # roda a aplicacao
 run:

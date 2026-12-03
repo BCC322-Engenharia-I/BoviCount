@@ -24,7 +24,8 @@ SRC_GUI = src/gui/ControladorPastos.cpp src/gui/EstadoContagem.cpp \
           src/gui/ControladorContagem.cpp src/gui/ControladorHistorico.cpp \
           src/gui/ControladorPrincipal.cpp src/gui/ConsoleIO.cpp \
           src/gui/ViewPastosConsole.cpp src/gui/ViewContagemConsole.cpp \
-          src/gui/GeradorImagemPng.cpp src/gui/ViewHistoricoConsole.cpp
+          src/gui/GeradorImagemPng.cpp src/gui/ViewHistoricoConsole.cpp \
+          src/gui/ViewMenuConsole.cpp
 
 # fontes minimas de cada teste unitario (cada um so linka a propria classe e o que ela contem)
 SRC_UNIT_PASTO = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp

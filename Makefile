@@ -22,7 +22,8 @@ SRC_CONTAGEM = src/contagem_gado/servico_contagem_gado.cpp
 # camada de GUI (controladores e views de console)
 SRC_GUI = src/gui/ControladorPastos.cpp src/gui/EstadoContagem.cpp \
           src/gui/ControladorContagem.cpp src/gui/ControladorHistorico.cpp \
-          src/gui/ControladorPrincipal.cpp src/gui/ConsoleIO.cpp
+          src/gui/ControladorPrincipal.cpp src/gui/ConsoleIO.cpp \
+          src/gui/ViewPastosConsole.cpp
 
 # fontes minimas de cada teste unitario (cada um so linka a propria classe e o que ela contem)
 SRC_UNIT_PASTO = src/pasto/DadosPasto.cpp src/pasto/Pasto.cpp

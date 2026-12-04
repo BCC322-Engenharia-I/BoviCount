@@ -54,11 +54,9 @@ namespace {
     }
 }
 
-/** @copydoc ServicoPastos::ServicoPastos(const Sessao&, IRepositorioPastos&) */
 ServicoPastos::ServicoPastos(const Sessao& sessao, IRepositorioPastos& repositorio)
     : sessao(sessao), repositorio(repositorio), regras() {}
 
-/** @copydoc ServicoPastos::dadosValidos() */
 bool ServicoPastos::dadosValidos(const DadosPasto& dados, int idIgnorado) const {
     // dados completos
     if (vazio(dados.name()) || vazio(dados.location()) || dados.capacity() <= 0) {
@@ -79,7 +77,6 @@ bool ServicoPastos::dadosValidos(const DadosPasto& dados, int idIgnorado) const 
     return true;
 }
 
-/** @copydoc ServicoPastos::create() */
 bool ServicoPastos::create(const DadosPasto& dados, Pasto& pasto) {
     const Usuario& usuario = sessao.user();
 
@@ -94,7 +91,6 @@ bool ServicoPastos::create(const DadosPasto& dados, Pasto& pasto) {
     return true;
 }
 
-/** @copydoc ServicoPastos::query() */
 Colecao<Pasto> ServicoPastos::query(const FiltroPasto& filtro) {
     Colecao<Pasto> resultado;
     const Usuario& usuario = sessao.user();
@@ -115,7 +111,6 @@ Colecao<Pasto> ServicoPastos::query(const FiltroPasto& filtro) {
     return resultado;
 }
 
-/** @copydoc ServicoPastos::update() */
 bool ServicoPastos::update(int idPasto, const DadosPasto& dados) {
     const Usuario& usuario = sessao.user();
 
@@ -135,7 +130,6 @@ bool ServicoPastos::update(int idPasto, const DadosPasto& dados) {
     return repositorio.atualizar(idPasto, dados);
 }
 
-/** @copydoc ServicoPastos::remove() */
 bool ServicoPastos::remove(int idPasto) {
     const Usuario& usuario = sessao.user();
 
@@ -156,7 +150,6 @@ bool ServicoPastos::remove(int idPasto) {
     return repositorio.remover(idPasto);
 }
 
-/** @copydoc ServicoPastos::add() */
 void ServicoPastos::add(const Regra<DadosPasto>& regra) {
     regras.push_back(&regra);
 }

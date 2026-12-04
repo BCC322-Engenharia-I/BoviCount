@@ -8,7 +8,9 @@
 
 #include <vector>
 #include "core/Colecao.hpp"
+#include "core/Regra.hpp"
 #include "contagem/Contagem.hpp"
+#include "historico/DadosSalvamento.hpp"
 #include "historico/FiltroHistorico.hpp"
 #include "historico/IRepositorioHistorico.hpp"
 #include "historico/IServicoHistorico.hpp"
@@ -37,6 +39,9 @@
  * Qualquer outro papel é recusado em todas as operações. Cada usuário enxerga
  * apenas os dados da própria fazenda.
  *
+ * O salvamento também consulta as regras próprias da fazenda ligadas com add()
+ * (Regra<DadosSalvamento>), no mesmo estilo de ServicoPastos::add().
+ *
  * @par Exemplo
  * @code
  * ServicoHistorico historico(Sessao(Usuario(5, "Funcionário", 1)),
@@ -44,12 +49,16 @@
  *
  * Registro r;
  * bool salvou = historico.save(contagem, idPasto, 185, r);
+ *
+ * RegraTotalAteCapacidade regra;
+ * historico.add(regra);   // a partir daqui, total acima da capacidade do pasto é recusado
  * @endcode
  *
  * @see IServicoHistorico
  * @see Sessao
  * @see FiltroHistorico
  * @see Registro
+ * @see Regra
  */
 class ServicoHistorico : public IServicoHistorico {
 public:
@@ -64,10 +73,10 @@ public:
                      IRepositorioHistorico& repositorioHistorico,
                      IRepositorioPastos& repositorioPastos);
 
-    /** @brief Cópia proibida: o serviço está ligado aos repositórios injetados e à sua sessão. */
+    /** @brief Cópia proibida: o serviço está ligado aos repositórios injetados, à sua sessão e a regras não proprietárias. */
     ServicoHistorico(const ServicoHistorico&) = delete;
 
-    /** @brief Atribuição proibida: o serviço está ligado aos repositórios injetados e à sua sessão. */
+    /** @brief Atribuição proibida: o serviço está ligado aos repositórios injetados, à sua sessão e a regras não proprietárias. */
     ServicoHistorico& operator=(const ServicoHistorico&) = delete;
 
     /** @brief Destrutor. */
@@ -81,6 +90,7 @@ public:
      *  -# confere se a contagem veio de uma foto analisada (caminho da imagem
      *     preenchido) e se o total confirmado não é negativo;
      *  -# confere se o pasto existe na fazenda do usuário;
+     *  -# consulta as regras próprias da fazenda, se houver;
      *  -# guarda o registro de uma só vez e marca o pasto como "com contagens"
      *     (o que impede a remoção do pasto, ver ServicoPastos::remove). Quem
      *     contou e a data e hora são preenchidos pelo sistema;
@@ -95,7 +105,8 @@ public:
      * @param registro        Recebe a contagem salva, com número, data e hora.
      *                        Só é alterado quando o retorno é true.
      * @return true se salvou; false se recusou (papel sem permissão, contagem
-     *         sem foto, total negativo, pasto inexistente ou de outra fazenda).
+     *         sem foto, total negativo, pasto inexistente ou de outra fazenda,
+     *         ou alguma regra própria da fazenda recusou).
      */
     bool save(const Contagem& contagem, int idPasto,
               int totalConfirmado, Registro& registro) override;
@@ -130,6 +141,16 @@ public:
      */
     bool errorRate(const FiltroHistorico& filtro, double& taxa) override;
 
+    /**
+     * @brief Liga ao salvamento uma regra própria da fazenda.
+     *
+     * A regra passa a valer em todo save(), que é recusado se ela não aceitar o total
+     * confirmado diante da capacidade do pasto. Não faz parte de IServicoHistorico.
+     *
+     * @param regra Regra a aplicar. Não é copiada: deve viver mais que o serviço.
+     */
+    void add(const Regra<DadosSalvamento>& regra);
+
 private:
     /**
      * @brief Contagens da fazenda do usuário que atendem ao filtro.
@@ -144,6 +165,12 @@ private:
     Sessao sessao;                               ///< Quem está usando o sistema (cópia).
     IRepositorioHistorico& repositorioHistorico; ///< Onde as contagens ficam guardadas (injetado).
     IRepositorioPastos& repositorioPastos;       ///< Onde os pastos ficam guardados (injetado).
+
+    /**
+     * @brief Regras próprias da fazenda, consultadas no save().
+     * @warning Ponteiros @b não proprietários: a regra deve viver mais que o serviço.
+     */
+    std::vector<const Regra<DadosSalvamento>*> regras;
 };
 
 #endif

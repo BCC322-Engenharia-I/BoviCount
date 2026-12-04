@@ -14,7 +14,8 @@
  * Compile com `make compile-test-funcional` e execute com `make run-test-funcional`.
  *
  * Nao alcancaveis pela interface (cobertos apenas nos testes unitarios):
- *  - Regra propria da fazenda (ServicoPastos::add);
+ *  - Regra propria da fazenda no cadastro de pastos (ServicoPastos::add); a regra de
+ *    salvamento (ServicoHistorico::add) e registrada pelo main e testada aqui;
  *  - Cenario 4 de 4.3 (queda de conexao durante o salvamento).
  */
 #include <cstdint>
@@ -1023,6 +1024,55 @@ static void teste_salvar_contagem_recusas() {
 }
 
 /**
+ * @brief DADO o Pasto Fundo (capacidade 200) e uma contagem de 180 animais, QUANDO o Funcionário
+ *        confirma 201 (acima da capacidade), ENTÃO o salvamento é recusado e nada fica salvo.
+ *
+ * A regra de salvamento é registrada pelo main. A recusa não grava registro (o histórico do
+ * Gestor continua vazio) e não impede a remoção do pasto, que não ficou com contagem. Depois
+ * disso, o total igual à capacidade (200) é aceito e vira o registro 1, pois a recusa não gastou
+ * número de registro.
+ */
+static void teste_salvar_contagem_acima_da_capacidade() {
+    Roteiro r = comPastoFundo();
+    r.trocarUsuario(FUNCIONARIO, 5, 1)
+     .criarImagem(foto("acima.png"), 800, 600)
+     .contar(foto("acima.png"), 180)
+     .salvar(1, 201)      // acima da capacidade (200)
+     .trocarUsuario(GESTOR, 1, 1)
+     .historico(TODO_PERIODO)
+     .removerPasto(1);    // a recusa nao marcou o pasto com contagem
+    const std::string s = r.executar();
+
+    EXIGE(s, resultados(s) == Resp({true, true, false, true}));
+    EXIGE(s, contem(s, "Registro 1 salvo") == false);
+    EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), "(nenhuma contagem encontrada ou sem permissao)"));
+}
+
+/**
+ * @brief DADO o Pasto Fundo (capacidade 200), QUANDO o Funcionário confirma 200 depois de ter
+ *        sido recusado com 201 na mesma contagem, ENTÃO o total igual à capacidade é aceito.
+ *
+ * O histórico do Gestor mostra um único registro, com 180 calculados e 200 confirmados.
+ */
+static void teste_salvar_contagem_igual_a_capacidade() {
+    Roteiro r = comPastoFundo();
+    r.trocarUsuario(FUNCIONARIO, 5, 1)
+     .criarImagem(foto("limite.png"), 800, 600)
+     .contar(foto("limite.png"), 180)
+     .salvar(1, 201)      // recusado: acima da capacidade
+     .salvar(1, 200)      // aceito: igual a capacidade
+     .trocarUsuario(GESTOR, 1, 1)
+     .historico(TODO_PERIODO);
+    const std::string s = r.executar();
+
+    EXIGE(s, resultados(s) == Resp({true, true, false, true}));
+    EXIGE(s, contem(s, "Registro 1 salvo: calculado 180, confirmado 200"));
+    const std::string hist = aposPrompt(s, PROMPT_FUNC);
+    EXIGE(s, ocorrencias(hist, "| operador ") == 1);
+    EXIGE(s, contem(hist, "| pasto 1 | calculado 180 | confirmado 200 |"));
+}
+
+/**
  * @brief Salvamento cancelado pelo usuário na confirmação: nada é salvo e o histórico fica
  *        vazio.
  */
@@ -1399,6 +1449,8 @@ int main() {
     RODAR(teste_salvar_contagem_principal);
     RODAR(teste_salvar_contagem_com_correcao);
     RODAR(teste_salvar_contagem_recusas);
+    RODAR(teste_salvar_contagem_acima_da_capacidade);
+    RODAR(teste_salvar_contagem_igual_a_capacidade);
     RODAR(teste_salvar_contagem_cancelada);
     RODAR(teste_salvar_sem_ter_contado);
     RODAR(teste_salvar_contagem_zero);

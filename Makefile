@@ -22,7 +22,8 @@ SERVICO_CONTAGEM_SRC = logicaNegocio/src/contagem_gado/servico_contagem_gado.cpp
 
 HISTORICO_SRC = logicaNegocio/src/historico/Registro.cpp \
                 logicaNegocio/src/historico/FiltroHistorico.cpp \
-                logicaNegocio/src/historico/DadosSalvamento.cpp
+                logicaNegocio/src/historico/DadosSalvamento.cpp \
+                logicaNegocio/src/historico/RegraTotalAteCapacidade.cpp
 
 SERVICO_HISTORICO_SRC = logicaNegocio/src/historico/ServicoHistorico.cpp
 

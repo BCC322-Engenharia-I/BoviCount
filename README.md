@@ -20,6 +20,7 @@ A especificação de requisitos descreve um sistema mais amplo, e a implementaç
 - **Separação por fazenda:** cada usuário só acessa os pastos e registros da própria fazenda.
 - **Camadas separadas por interfaces:** a interface (views e controladores), a lógica de negócio (serviços) e o acesso a dados (repositórios) se comunicam só por interfaces, e as dependências são injetadas pelo construtor na montagem feita pelo `main`.
 - **Regras próprias no cadastro de pastos:** a interface `Regra<DadosPasto>` permite acrescentar validações em C++. Ainda não é usada pela aplicação, só pelos testes.
+- **Regra própria no salvamento da contagem:** a interface `Regra<DadosSalvamento>` permite acrescentar validações ao `ServicoHistorico::save()` por `add()`. O `main` registra a `RegraTotalAteCapacidade`, que recusa o total confirmado acima da capacidade do pasto (igual à capacidade é aceito).
 
 ### Permissões
 
@@ -83,7 +84,7 @@ Compila e executa todos os testes. Se algum falhar, a execução é interrompida
 
 | Nível | O que cobre |
 |---|---|
-| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), repositórios em memória, serviços com dependências injetadas e controladores da GUI com serviços e views simulados |
+| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), regra de salvamento, repositórios em memória, serviços com dependências injetadas e controladores da GUI com serviços e views simulados |
 | Aceitação | pastos, histórico e contagem (um arquivo por serviço) |
 | Funcionais | executam o `bin/app` pela entrada padrão, como um usuário faria |
 
@@ -118,7 +119,7 @@ core/           Data, DataHora e os modelos de coleção, iterador, consulta e r
 dataAccess/     interfaces e repositórios em memória (pastos, histórico)
 logicaNegocio/  entidades, interfaces de serviço e serviços (usuário, pasto, contagem, histórico)
 gui/            interfaces de view e de controlador, controladores e views de console
-app/            main.cpp: monta os objetos e inicia o controlador principal
+app/            main.cpp (monta os objetos e inicia o controlador principal) e MotorSimulado
 test/
   unit/         testes unitários por camada (core, dataAccess, logicaNegocio, gui)
   aceitacao/    testes por serviço
@@ -137,7 +138,6 @@ Gera a documentação Doxygen em HTML. Requer o [Doxygen](https://www.doxygen.nl
 
 ## Próximos passos
 
-- Registrar regras próprias também no salvamento de contagens, montadas pelo `main`.
 - Criar fábricas para montar repositórios, serviços e controladores, e separar o sistema em quatro componentes (`app`, `gui`, `logicaNegocio`, `dataAccess`).
 - Adicionar interface gráfica e persistência em disco.
 - Aplicar novos padrões de projeto (Handle-Body, Counted Object e, como bônus, Composite).

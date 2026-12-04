@@ -50,7 +50,8 @@ ServicoHistorico::ServicoHistorico(const Sessao& sessao,
                                    IRepositorioPastos& repositorioPastos)
     : sessao(sessao),
       repositorioHistorico(repositorioHistorico),
-      repositorioPastos(repositorioPastos) {}
+      repositorioPastos(repositorioPastos),
+      regras() {}
 
 bool ServicoHistorico::save(const Contagem& contagem, int idPasto,
                             int totalConfirmado, Registro& registro) {
@@ -73,6 +74,14 @@ bool ServicoHistorico::save(const Contagem& contagem, int idPasto,
     Pasto pasto;
     if (!repositorioPastos.buscar(idPasto, pasto) || pasto.propertyId() != usuario.propertyId()) {
         return false;
+    }
+
+    // regras proprias da fazenda
+    const DadosSalvamento dados(totalConfirmado, pasto.capacity());
+    for (std::size_t i = 0; i < regras.size(); ++i) {
+        if (!regras[i]->allows(dados)) {
+            return false;
+        }
     }
 
     // Tudo foi conferido; agora guarda o registro e marca o pasto como "com
@@ -150,4 +159,8 @@ bool ServicoHistorico::errorRate(const FiltroHistorico& filtro, double& taxa) {
 
     taxa = soma / usados;
     return true;
+}
+
+void ServicoHistorico::add(const Regra<DadosSalvamento>& regra) {
+    regras.push_back(&regra);
 }

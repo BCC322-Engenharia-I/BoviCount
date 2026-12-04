@@ -2,6 +2,7 @@
  * @file main.cpp
  * @brief Composição do BoviCount: monta os objetos e inicia o controlador.
  */
+#include "app/MotorSimulado.hpp"
 #include "usuario/Sessao.hpp"
 #include "usuario/Usuario.hpp"
 #include "pasto/RepositorioPastos.hpp"
@@ -9,7 +10,6 @@
 #include "historico/RepositorioHistorico.hpp"
 #include "historico/ServicoHistorico.hpp"
 #include "historico/RegraTotalAteCapacidade.hpp"
-#include "contagem_gado/IMotorConfiguravel.hpp"
 #include "contagem_gado/servico_contagem_gado.h"
 #include "gui/ConsoleIO.hpp"
 #include "gui/ControladorContagem.hpp"
@@ -22,37 +22,6 @@
 #include "gui/ViewHistoricoConsole.hpp"
 #include "gui/ViewMenuConsole.hpp"
 #include "gui/ViewPastosConsole.hpp"
-
-/**
- * @brief Motor de IA simulado: "detecta" a quantidade de animais escolhida.
- *
- * Ainda não há motor real (YOLO/OpenCV).
- */
-class MotorSimulado : public contagem_gado::MotorVisao,
-                      public contagem_gado::IMotorConfiguravel {
-public:
-    /** @brief Cria o motor, que começa detectando nenhum animal. */
-    MotorSimulado() : animais(0) {}
-
-    /**
-     * @brief Define quantos animais as próximas análises detectam.
-     * @param quantidade Quantidade de animais.
-     */
-    void definirQuantidade(int quantidade) override { animais = quantidade; }
-
-    /** @brief Produz uma contagem com a quantidade definida. */
-    bool detect(const Imagem& imagem, Contagem& contagem) override {
-        Colecao<Retangulo> caixas;
-        for (int i = 0; i < animais; ++i) {
-            caixas.add(Retangulo(i * 10, i * 10, 10, 10));
-        }
-        contagem = Contagem(imagem, caixas, 0.5);
-        return true;
-    }
-
-private:
-    int animais; // Quantidade que as próximas análises detectam.
-};
 
 /**
  * @brief Monta o programa e atende um usuário por vez até ele pedir para sair.

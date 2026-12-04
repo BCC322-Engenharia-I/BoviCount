@@ -1,5 +1,5 @@
 # Pastas de Include
-INCLUDES = -Icore/include -IdataAccess/include -IlogicaNegocio/include -Igui/include
+INCLUDES = -Iapp/include -Icore/include -IdataAccess/include -IlogicaNegocio/include -Igui/include
 
 # --- core ---
 CORE_SRC = core/src/Data.cpp \
@@ -57,7 +57,8 @@ GUI_SRC = $(CONTROLADORES_SRC) \
           $(VIEWS_SRC)
 
 # --- app ---
-APP_SRC = app/src/main.cpp
+APP_SRC = app/src/main.cpp \
+          app/src/MotorSimulado.cpp
 
 
 #  Ajuda

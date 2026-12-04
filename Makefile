@@ -77,7 +77,7 @@ help:
 	@echo ""
 	@echo "Testes unitarios por grupo (compile-test-<teste-unitario> / run-test-<teste-unitario>):"
 	@echo "  unit-core          data, datahora, iterador, colecao, regra"
-	@echo "  unit-entidades     pasto, registro, retangulo, imagem, contagem"
+	@echo "  unit-entidades     pasto, registro, retangulo, imagem, contagem, regra-total"
 	@echo "  unit-servicos      servico-pastos, servico-historico, servico-contagem"
 	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico"
 	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
@@ -172,11 +172,18 @@ compile-test-unit-contagem:
 run-test-unit-contagem:
 	./bin/test_unit_contagem
 
+compile-test-unit-regra-total:
+	g++ -std=c++17 $(INCLUDES) logicaNegocio/src/historico/DadosSalvamento.cpp logicaNegocio/src/historico/RegraTotalAteCapacidade.cpp \
+		test/unit/logicaNegocio/test_unit_regra_total.cpp -o bin/test_unit_regra_total
+
+run-test-unit-regra-total:
+	./bin/test_unit_regra_total
+
 compile-test-unit-entidades: compile-test-unit-pasto compile-test-unit-registro compile-test-unit-retangulo \
-                             compile-test-unit-imagem compile-test-unit-contagem
+                             compile-test-unit-imagem compile-test-unit-contagem compile-test-unit-regra-total
 
 run-test-unit-entidades: run-test-unit-pasto run-test-unit-registro run-test-unit-retangulo \
-                         run-test-unit-imagem run-test-unit-contagem
+                         run-test-unit-imagem run-test-unit-contagem run-test-unit-regra-total
 
 
 #  Testes unitarios: logicaNegocio (servicos com dependencias injetadas)

@@ -18,6 +18,35 @@
 #include "pasto/RepositorioPastos.hpp"
 #include "historico/ServicoHistorico.hpp"
 #include "historico/RepositorioHistorico.hpp"
+#include "historico/RegraTotalAteCapacidade.hpp"
+
+/**
+ * @brief Regra de apoio que aceita tudo e guarda os dados da última avaliação.
+ *
+ * Usada em testeRegraRecebeOsDadosDoSalvamento() para verificar o que o ServicoHistorico
+ * entrega às regras próprias da fazenda.
+ */
+class RegraQueGuarda : public Regra<DadosSalvamento> {
+public:
+    mutable int avaliacoes;         ///< Quantas vezes a regra foi consultada.
+    mutable int ultimoTotal;        ///< Total confirmado da última avaliação.
+    mutable int ultimaCapacidade;   ///< Capacidade da última avaliação.
+
+    /** @brief Cria a regra sem nenhuma avaliação. */
+    RegraQueGuarda() : avaliacoes(0), ultimoTotal(-1), ultimaCapacidade(-1) {}
+
+    /**
+     * @brief Guarda os dados recebidos e aceita.
+     * @param d Dados do salvamento a avaliar.
+     * @return Sempre @c true.
+     */
+    bool allows(const DadosSalvamento& d) const {
+        ++avaliacoes;
+        ultimoTotal = d.confirmedTotal();
+        ultimaCapacidade = d.capacity();
+        return true;
+    }
+};
 
 /**
  * @brief Apaga os dados dos repositórios de pastos e de histórico.
@@ -285,6 +314,113 @@ static void testeRecusaNaoMarcaPasto() {
     assert(!RepositorioPastos::instancia().temContagens(fundo.id()));
 }
 
+/**
+ * @brief DADO um pasto de capacidade 200 e a RegraTotalAteCapacidade ligada ao serviço,
+ *        QUANDO o Funcionário salva 201, 200 e 150 confirmados,
+ *        ENTÃO o total acima da capacidade é recusado e os demais são salvos.
+ *
+ * A recusa não grava registro, não deixa o Registro de saída preenchido e não marca o pasto
+ * como "com contagens"; o total igual à capacidade é aceito.
+ */
+static void testeRegraTotalAteCapacidade() {
+    limpar();
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RegraTotalAteCapacidade regra;
+    joao.add(regra);
+
+    Pasto fundo;
+    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+
+    // acima da capacidade: recusa e nada fica salvo
+    Registro recusado;
+    assert(!joao.save(criarContagem("foto.jpg", 180), fundo.id(), 201, recusado));
+    assert(recusado.id() == 0);
+    assert(!RepositorioPastos::instancia().temContagens(fundo.id()));
+    assert(historicoGestor.query(FiltroHistorico(Data(2000, 1, 1), Data(2999, 12, 31))).size() == 0);
+
+    // igual a capacidade e abaixo dela: aceitos
+    Registro limite, abaixo;
+    assert(joao.save(criarContagem("foto.jpg", 180), fundo.id(), 200, limite));
+    assert(joao.save(criarContagem("foto.jpg", 180), fundo.id(), 150, abaixo));
+    assert(limite.id() == 1 && abaixo.id() == 2);   // a recusa nao gastou numero de registro
+    assert(historicoGestor.query(FiltroHistorico(Data(2000, 1, 1), Data(2999, 12, 31))).size() == 2);
+    assert(RepositorioPastos::instancia().temContagens(fundo.id()));
+}
+
+/**
+ * @brief DADOS dois pastos de capacidades diferentes (200 e 120) e a regra ligada ao serviço,
+ *        QUANDO o Gestor salva o mesmo total (150) em cada um,
+ *        ENTÃO a regra usa a capacidade do pasto contado: aceita no de 200 e recusa no de 120.
+ */
+static void testeRegraUsaCapacidadeDoPastoContado() {
+    limpar();
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RegraTotalAteCapacidade regra;
+    gestor.add(regra);
+
+    Pasto fundo, brejo;
+    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    brejo = semearPasto("Pasto Brejo", "Rio Sul", 120, 1);
+
+    Registro r;
+    assert(gestor.save(criarContagem("foto.jpg", 150), fundo.id(), 150, r));
+    Registro r2;
+    assert(!gestor.save(criarContagem("foto.jpg", 150), brejo.id(), 150, r2));
+    assert(r2.id() == 0);
+    assert(!RepositorioPastos::instancia().temContagens(brejo.id()));
+}
+
+/**
+ * @brief DADO um serviço com a regra e outro sem ela, QUANDO os dois salvam um total acima da
+ *        capacidade, ENTÃO só o serviço com a regra recusa (a regra é de quem a registrou).
+ *
+ * Também confere que a regra vale para Gestor e Administrador, não só para o Funcionário.
+ */
+static void testeRegraValeSoParaQuemRegistrou() {
+    limpar();
+    ServicoHistorico comRegra(Sessao(Usuario(2, "Administrador", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico semRegra(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RegraTotalAteCapacidade regra;
+    comRegra.add(regra);
+
+    Pasto fundo;
+    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+
+    Registro r1, r2;
+    assert(!comRegra.save(criarContagem("foto.jpg", 250), fundo.id(), 250, r1));
+    assert(r1.id() == 0);
+    assert(semRegra.save(criarContagem("foto.jpg", 250), fundo.id(), 250, r2));
+    assert(r2.confirmedTotal() == 250);
+}
+
+/**
+ * @brief DADA uma regra de apoio que aceita tudo, QUANDO o Funcionário salva 180 calculados e
+ *        200 confirmados num pasto de capacidade 200, ENTÃO a regra é consultada uma vez com o
+ *        total confirmado e a capacidade do pasto.
+ *
+ * Em seguida, um salvamento recusado por outro motivo (pasto inexistente) não consulta a regra.
+ */
+static void testeRegraRecebeOsDadosDoSalvamento() {
+    limpar();
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RegraQueGuarda regra;
+    joao.add(regra);
+
+    Pasto fundo;
+    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+
+    Registro r;
+    assert(joao.save(criarContagem("foto.jpg", 180), fundo.id(), 200, r));
+    assert(regra.avaliacoes == 1);
+    assert(regra.ultimoTotal == 200);       // o confirmado, nao o calculado (180)
+    assert(regra.ultimaCapacidade == 200);
+
+    Registro r2;
+    assert(!joao.save(criarContagem("foto.jpg", 180), 999, 100, r2));
+    assert(regra.avaliacoes == 1);          // as conferencias basicas vem antes das regras
+}
+
 // ---------- Consultar ----------
 
 /**
@@ -521,6 +657,10 @@ int main() {
     testeSalvarRecusas();
     testeSalvarMarcaPastoComContagens();
     testeRecusaNaoMarcaPasto();
+    testeRegraTotalAteCapacidade();
+    testeRegraUsaCapacidadeDoPastoContado();
+    testeRegraValeSoParaQuemRegistrou();
+    testeRegraRecebeOsDadosDoSalvamento();
     testeConsultaFuncionario();
     testeConsultaFiltros();
     testeConsultaAdministrador();

@@ -8,6 +8,7 @@
 #include "pasto/ServicoPastos.hpp"
 #include "historico/RepositorioHistorico.hpp"
 #include "historico/ServicoHistorico.hpp"
+#include "historico/RegraTotalAteCapacidade.hpp"
 #include "contagem_gado/IMotorConfiguravel.hpp"
 #include "contagem_gado/servico_contagem_gado.h"
 #include "gui/ConsoleIO.hpp"
@@ -67,6 +68,7 @@ int main() {
     MotorSimulado motor;
     GeradorImagemPng gerador;
     EstadoContagem estado;
+    RegraTotalAteCapacidade regraTotal;   // regra de salvamento: o servico guarda so um ponteiro
 
     viewMenu.mostrarBoasVindas();
 
@@ -78,6 +80,7 @@ int main() {
         // servicos e controladores sao refeitos a cada login
         ServicoPastos servicoPastos(sessao, RepositorioPastos::instancia());
         ServicoHistorico servicoHistorico(sessao, RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+        servicoHistorico.add(regraTotal);
         contagem_gado::ServicoContagem servicoContagem(sessao, motor);
 
         ControladorPastos pastos(servicoPastos, viewPastos);

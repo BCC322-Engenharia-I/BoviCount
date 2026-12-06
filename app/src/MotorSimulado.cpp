@@ -6,13 +6,10 @@
 #include "core/Colecao.hpp"
 #include "contagem/Retangulo.hpp"
 
-/** @copydoc MotorSimulado::MotorSimulado() */
 MotorSimulado::MotorSimulado() : animais(0) {}
 
-/** @copydoc MotorSimulado::definirQuantidade() */
 void MotorSimulado::definirQuantidade(int quantidade) { animais = quantidade; }
 
-/** @copydoc MotorSimulado::detect() */
 bool MotorSimulado::detect(const Imagem& imagem, Contagem& contagem) {
     Colecao<Retangulo> caixas;
     for (int i = 0; i < animais; ++i) {

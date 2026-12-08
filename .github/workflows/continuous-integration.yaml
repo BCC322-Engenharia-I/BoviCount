@@ -25,6 +25,12 @@ jobs:
             - name: build
               run: make compile
 
+            # abre as telas Qt pelo teste manual e as percorre sozinho, sem tela
+            - name: gui qt (sem tela)
+              run: |
+                make compile-gui-qt-demo
+                make run-gui-qt-demo-fumaca
+
             # compila e roda o teste funcional
             - name: test funcional
               run: |
@@ -78,6 +84,12 @@ jobs:
             - name: confere as bibliotecas e o executavel
               run: |
                 ls bin/logicaNegocio.dll bin/dataAccess.dll bin/gui.dll bin/app.exe
+
+            # abre as telas Qt pelo teste manual e as percorre sozinho, sem tela
+            - name: gui qt (sem tela)
+              run: |
+                make compile-gui-qt-demo
+                make run-gui-qt-demo-fumaca
 
             # compila e roda o teste funcional
             - name: test funcional

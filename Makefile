@@ -164,6 +164,9 @@ help:
 	@echo "  make compile                          compila as bibliotecas (bin/*.dll ou bin/*.so) e a aplicacao (bin/app)"
 	@echo "  make componentes                      compila so as bibliotecas logicaNegocio, dataAccess e gui"
 	@echo "  make run                              executa a aplicacao"
+	@echo "  make compile-gui-qt-demo              compila o teste manual das telas Qt (bin/gui_qt_demo)"
+	@echo "  make run-gui-qt-demo                  abre as telas Qt (entre na fazenda 1 para ver os pastos de exemplo)"
+	@echo "  make run-gui-qt-demo-fumaca           percorre as telas Qt sozinho, sem tela (QT_QPA_PLATFORM=offscreen)"
 	@echo ""
 	@echo "Testes:"
 	@echo "  make test-all                         compila e executa todos os testes"
@@ -251,6 +254,22 @@ bin/app$(EXE): $(APP_OBJ) bin/logicaNegocio$(DLL) bin/dataAccess$(DLL) bin/gui$(
 	$(CXX) $(APP_OBJ) $(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(LINK_RPATH) -o $@
 
 -include $(LOGICA_OBJ:.o=.d) $(DATA_OBJ:.o=.d) $(GUI_OBJ:.o=.d) $(APP_OBJ:.o=.d)
+
+
+#  Teste manual das telas Qt: liga nas mesmas bibliotecas do app e monta tudo pelas funcoes de entrada
+GUI_QT_DEMO_SRC = test/manual/main_gui_qt.cpp \
+                  app/src/MotorSimulado.cpp
+
+compile-gui-qt-demo: componentes
+	$(CXX) $(CXX_STD) $(INCLUDES) $(QT_TEST_PIC) $(QT_CFLAGS) $(GUI_QT_DEMO_SRC) \
+		$(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(QT_LIBS) $(LINK_RPATH) \
+		-o bin/gui_qt_demo$(EXE)
+
+run-gui-qt-demo:
+	./bin/gui_qt_demo
+
+run-gui-qt-demo-fumaca:
+	QT_QPA_PLATFORM=offscreen ./bin/gui_qt_demo --fumaca
 
 
 #  Testes unitarios: core
@@ -542,4 +561,4 @@ docs:
 
 clean:
 	rm -rf bin/obj bin/moc
-	rm -f bin/app bin/app.exe bin/test_* bin/*.dll bin/*.dll.a bin/*.so
+	rm -f bin/app bin/app.exe bin/gui_qt_demo bin/gui_qt_demo.exe bin/test_* bin/*.dll bin/*.dll.a bin/*.so

@@ -6,6 +6,8 @@
 #ifndef SERVICOHISTORICO_HPP
 #define SERVICOHISTORICO_HPP
 
+
+#include "core/Exportacao.hpp"
 #include <vector>
 #include "core/Colecao.hpp"
 #include "core/Regra.hpp"
@@ -60,7 +62,7 @@
  * @see Registro
  * @see Regra
  */
-class ServicoHistorico : public IServicoHistorico {
+class BOVICOUNT_LOGICA_API ServicoHistorico : public IServicoHistorico {
 public:
     /**
      * @brief Cria o serviço para o usuário da sessão.

@@ -5,6 +5,8 @@
 #ifndef GERADOR_IMAGEM_PNG_HPP
 #define GERADOR_IMAGEM_PNG_HPP
 
+
+#include "core/Exportacao.hpp"
 #include <ostream>
 #include <string>
 #include "gui/IGeradorImagem.hpp"
@@ -15,7 +17,7 @@
  * O arquivo tem só a assinatura e o bloco IHDR, sem os pixels. Serve para testar
  * o formato e o limite de 4K sem uma foto real.
  */
-class GeradorImagemPng : public IGeradorImagem {
+class BOVICOUNT_GUI_API GeradorImagemPng : public IGeradorImagem {
 public:
     /** @brief Construtor padrão: o gerador não tem estado. */
     GeradorImagemPng() = default;

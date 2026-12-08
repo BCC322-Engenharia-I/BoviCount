@@ -5,6 +5,8 @@
 #ifndef VIEW_HISTORICO_CONSOLE_HPP
 #define VIEW_HISTORICO_CONSOLE_HPP
 
+
+#include "core/Exportacao.hpp"
 #include <string>
 #include "gui/ConsoleIO.hpp"
 #include "gui/IViewHistorico.hpp"
@@ -18,7 +20,7 @@
  *
  * @see ControladorHistorico
  */
-class ViewHistoricoConsole : public IViewHistorico {
+class BOVICOUNT_GUI_API ViewHistoricoConsole : public IViewHistorico {
 public:
     /** @brief Construtor padrão proibido: a view precisa das dependências. */
     ViewHistoricoConsole() = delete;

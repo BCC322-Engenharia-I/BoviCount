@@ -6,6 +6,8 @@
 #ifndef DATAHORA_HPP
 #define DATAHORA_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "core/Data.hpp"
 
 /**
@@ -20,7 +22,7 @@
  */
 class TesteDataHora;
 
-class DataHora {
+class BOVICOUNT_LOGICA_API DataHora {
 public:
     /** @brief Cria uma data e hora zeradas (não representa um momento válido). */
     DataHora();

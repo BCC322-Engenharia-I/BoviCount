@@ -6,6 +6,8 @@
 #ifndef CONTAGEM_HPP
 #define CONTAGEM_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "core/Colecao.hpp"
 #include "contagem/Imagem.hpp"
 #include "contagem/Retangulo.hpp"
@@ -24,7 +26,7 @@
  * @see Registro
  * @see ServicoHistorico::save
  */
-class Contagem {
+class BOVICOUNT_LOGICA_API Contagem {
 public:
     /** @brief Cria uma contagem vazia: sem foto, sem marcações, tempo 0. */
     Contagem();

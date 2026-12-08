@@ -444,8 +444,14 @@ public:
             std::ofstream out(entrada);
             for (std::size_t i = 0; i < linhas.size(); ++i) out << linhas[i] << "\n";
         }
+        // o std::system do Windows usa o cmd.exe, que nao entende "./bin/app"
+#ifdef _WIN32
+        const std::string programa = "bin\\app.exe";
+#else
+        const std::string programa = "./bin/app";
+#endif
         const std::string comando =
-            "./bin/app < \"" + entrada.string() + "\" > \"" + saida.string() + "\" 2>&1";
+            programa + " < \"" + entrada.string() + "\" > \"" + saida.string() + "\" 2>&1";
         const int codigo = std::system(comando.c_str());
 
         std::ifstream in(saida);

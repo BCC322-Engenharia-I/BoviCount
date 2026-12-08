@@ -5,6 +5,8 @@
 #ifndef DADOS_SALVAMENTO_HPP
 #define DADOS_SALVAMENTO_HPP
 
+
+#include "core/Exportacao.hpp"
 /**
  * @brief Dados de uma contagem que o usuário quer salvar, avaliados pelas regras de salvamento.
  *
@@ -17,7 +19,7 @@
  * @see ServicoHistorico::save
  * @see RegraTotalAteCapacidade
  */
-class DadosSalvamento {
+class BOVICOUNT_LOGICA_API DadosSalvamento {
 private:
     int totalConfirmado;    ///< Total confirmado (ou corrigido) pelo usuário.
     int capacidade;         ///< Máximo de animais que o pasto contado comporta.

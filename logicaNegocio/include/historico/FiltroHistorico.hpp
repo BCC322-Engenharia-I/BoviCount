@@ -6,6 +6,8 @@
 #ifndef FILTROHISTORICO_HPP
 #define FILTROHISTORICO_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "core/Data.hpp"
 
 /**
@@ -20,7 +22,7 @@
  * @see ServicoHistorico::query
  * @see ServicoHistorico::errorRate
  */
-class FiltroHistorico {
+class BOVICOUNT_LOGICA_API FiltroHistorico {
 public:
     /** @brief Construtor padrão proibido: todo filtro precisa de um período. */
     FiltroHistorico() = delete;

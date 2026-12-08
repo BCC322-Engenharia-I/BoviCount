@@ -5,6 +5,8 @@
 #ifndef REGRA_TOTAL_ATE_CAPACIDADE_HPP
 #define REGRA_TOTAL_ATE_CAPACIDADE_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "core/Regra.hpp"
 #include "historico/DadosSalvamento.hpp"
 
@@ -25,7 +27,7 @@
  * @see DadosSalvamento
  * @see ServicoHistorico::add
  */
-class RegraTotalAteCapacidade : public Regra<DadosSalvamento> {
+class BOVICOUNT_LOGICA_API RegraTotalAteCapacidade : public Regra<DadosSalvamento> {
 public:
     /** @brief Cria a regra. */
     RegraTotalAteCapacidade();

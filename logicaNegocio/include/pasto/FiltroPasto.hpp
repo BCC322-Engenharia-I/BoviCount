@@ -5,6 +5,7 @@
 #ifndef FILTRO_PASTO_H
 #define FILTRO_PASTO_H
 
+
 #include <string>
 
 /**

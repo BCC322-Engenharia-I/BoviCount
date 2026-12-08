@@ -5,6 +5,8 @@
 #ifndef VIEW_MENU_CONSOLE_HPP
 #define VIEW_MENU_CONSOLE_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "gui/ConsoleIO.hpp"
 #include "gui/IViewMenu.hpp"
 
@@ -15,7 +17,7 @@
  *
  * @see ControladorPrincipal
  */
-class ViewMenuConsole : public IViewMenu {
+class BOVICOUNT_GUI_API ViewMenuConsole : public IViewMenu {
 public:
     /** @brief Construtor padrão proibido: a view precisa do console. */
     ViewMenuConsole() = delete;

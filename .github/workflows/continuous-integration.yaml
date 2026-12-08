@@ -3,21 +3,68 @@ name: Continuous Integration
 on: [pull_request, push]
 
 jobs:
-    continuous-integration:
+    linux:
         runs-on: ubuntu-latest
 
         steps:
             - uses: actions/checkout@v3
 
-            # instala gcc, g++ e o make
+            # instala gcc, g++, make, pkg-config e o SQLite
             - name: install c++ dependecies
               run: |
                 sudo apt-get update
-                sudo apt-get install -y build-essential
+                sudo apt-get install -y build-essential pkg-config libsqlite3-dev
 
-            # compila a aplicacao
+            # compila as bibliotecas (.so) e a aplicacao
             - name: build
               run: make compile
+
+            # compila e roda o teste funcional
+            - name: test funcional
+              run: |
+                make compile-test-funcional
+                make run-test-funcional
+
+            # compila e roda os testes de aceitacao por servico
+            - name: test aceitacao
+              run: |
+                make compile-test-aceitacao
+                make run-test-aceitacao
+
+            # compila e roda todos os testes unitarios
+            - name: test unitarios
+              run: |
+                make compile-test-unitarios
+                make run-test-unitarios
+
+    windows:
+        runs-on: windows-latest
+
+        defaults:
+            run:
+                shell: msys2 {0}
+
+        steps:
+            - uses: actions/checkout@v3
+
+            # MSYS2 com MinGW-w64: g++, make, pkg-config e o SQLite
+            - uses: msys2/setup-msys2@v2
+              with:
+                  msystem: MINGW64
+                  update: true
+                  install: >-
+                      make
+                      mingw-w64-x86_64-gcc
+                      mingw-w64-x86_64-pkgconf
+                      mingw-w64-x86_64-sqlite3
+
+            # gera logicaNegocio.dll, dataAccess.dll, gui.dll e app.exe em bin/
+            - name: build
+              run: make compile
+
+            - name: confere as bibliotecas e o executavel
+              run: |
+                ls bin/logicaNegocio.dll bin/dataAccess.dll bin/gui.dll bin/app.exe
 
             # compila e roda o teste funcional
             - name: test funcional

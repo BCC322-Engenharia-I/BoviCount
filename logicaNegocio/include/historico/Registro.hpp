@@ -6,6 +6,8 @@
 #ifndef REGISTRO_HPP
 #define REGISTRO_HPP
 
+
+#include "core/Exportacao.hpp"
 #include <string>
 #include "core/DataHora.hpp"
 
@@ -23,7 +25,7 @@
  * @see ServicoHistorico
  * @see RepositorioHistorico
  */
-class Registro {
+class BOVICOUNT_LOGICA_API Registro {
 public:
     /** @brief Cria um registro vazio (id 0, totais 0, sem foto). */
     Registro();

@@ -10,6 +10,7 @@
 #include "gui/IControladorContagem.hpp"
 #include "gui/IControladorHistorico.hpp"
 #include "gui/IControladorPastos.hpp"
+#include "gui/IControladorPrincipal.hpp"
 #include "gui/IViewMenu.hpp"
 #include "usuario/Usuario.hpp"
 
@@ -17,18 +18,14 @@
  * @brief Conduz o menu principal de um usuário logado e encaminha cada opção.
  *
  * Vale para uma sessão: quando o usuário pede para trocar, executar() retorna e
- * quem montou os objetos cria outros para o novo usuário.
+ * quem montou os objetos cria outros para o novo usuário. O motivo do término
+ * (IControladorPrincipal::Saida) vem da interface.
  *
+ * @see IControladorPrincipal
  * @see IViewMenu
  */
-class BOVICOUNT_GUI_API ControladorPrincipal {
+class BOVICOUNT_GUI_API ControladorPrincipal : public IControladorPrincipal {
 public:
-    /** @brief Por que o menu terminou. */
-    enum class Saida {
-        TrocarUsuario, ///< O usuário pediu um novo login.
-        Encerrar       ///< O usuário pediu para sair do programa.
-    };
-
     /** @brief Construtor padrão proibido: o controlador precisa das dependências. */
     ControladorPrincipal() = delete;
 
@@ -53,13 +50,13 @@ public:
     ControladorPrincipal& operator=(const ControladorPrincipal&) = delete;
 
     /** @brief Destrutor. */
-    ~ControladorPrincipal() = default;
+    ~ControladorPrincipal() override = default;
 
     /**
      * @brief Mostra o menu e atende as opções até o usuário trocar ou sair.
      * @return Motivo do término.
      */
-    Saida executar();
+    Saida executar() override;
 
 private:
     friend class TesteControladorPrincipal; ///< Acesso do teste unitário (test_unit_controlador_principal.cpp).

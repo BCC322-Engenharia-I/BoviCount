@@ -8,6 +8,7 @@ ifeq ($(OS),Windows_NT)
     EXE := .exe
     DLL := .dll
     PIC :=
+    QT_TEST_PIC :=
     # lib<nome>.dll.a: biblioteca de importacao, gerada junto com a DLL. As DLLs ficam ao lado do
     # app.exe (bin/), porque o Windows nao tem rpath e procura as DLLs na pasta do executavel.
     LIBREF = bin/lib$(1).dll.a
@@ -18,6 +19,8 @@ else
     DLL := .so
     # -fvisibility=hidden: so o que leva a macro BOVICOUNT_<X>_API fica exportado, como no Windows
     PIC := -fPIC -fvisibility=hidden
+    # o Qt do Linux exige codigo com -fPIC tambem nos executaveis que o incluem (testes da gui)
+    QT_TEST_PIC := -fPIC
     LIBREF = bin/$(1).so
     LINK_DLL = -shared -Wl,-soname,$(1).so
     LINK_RPATH := -Wl,-rpath,'$$ORIGIN'
@@ -34,6 +37,20 @@ TEST_CXX = $(CXX) $(CXX_STD) $(INCLUDES) -DBOVICOUNT_STATIC
 # --- SQLite (pkg-config) ---
 SQLITE_CFLAGS := $(shell pkg-config --cflags sqlite3)
 SQLITE_LIBS   := $(shell pkg-config --libs sqlite3)
+
+# --- Qt 6 Widgets (pkg-config) ---
+# As flags valem so para o componente gui; o app e os testes nao incluem cabecalhos do Qt.
+QT_CFLAGS := $(shell pkg-config --cflags Qt6Widgets)
+QT_LIBS   := $(shell pkg-config --libs Qt6Widgets)
+
+# moc do Qt 6: fica em libexec (Linux: /usr/lib/qt6/libexec, MSYS2: share/qt6/bin).
+# Se nao for encontrado, informe o caminho: make MOC=/caminho/do/moc
+QT_LIBEXECDIR := $(shell pkg-config --variable=libexecdir Qt6Core)
+ifeq ($(QT_LIBEXECDIR),)
+    # versoes antigas do Qt6Core.pc nao definem libexecdir; este e o caminho do Debian/Ubuntu
+    QT_LIBEXECDIR := /usr/lib/qt6/libexec
+endif
+MOC ?= $(QT_LIBEXECDIR)/moc
 
 # --- core ---
 CORE_SRC = core/src/Data.cpp \
@@ -110,8 +127,31 @@ VIEWS_SRC = gui/src/ConsoleIO.cpp \
             gui/src/ViewMenuConsole.cpp \
             gui/src/GeradorImagemPng.cpp
 
+# cabecalhos com Q_OBJECT: o moc gera bin/moc/moc_<nome>.cpp para cada um, compilado na gui
+GUI_MOC_HDR = gui/include/gui/JanelaMenuQt.hpp
+
+GUI_MOC_SRC = $(patsubst gui/include/gui/%.hpp,bin/moc/moc_%.cpp,$(GUI_MOC_HDR))
+
+# fabricas de GUI: montagem dos controladores por login, comum as familias de views
+FABRICA_GUI_SRC = gui/src/ControladorSessao.cpp \
+                  gui/src/FabricaGuiBase.cpp \
+                  gui/src/FabricaGuiConsole.cpp \
+                  gui/src/EntradaGui.cpp
+
+# familia Qt (Widgets): fabrica e telas. Os cabecalhos com Q_OBJECT entram em GUI_MOC_HDR.
+QT_VIEWS_SRC = gui/src/JanelaMenuQt.cpp \
+               gui/src/ViewMenuQt.cpp \
+               gui/src/ViewPastosQt.cpp \
+               gui/src/ViewContagemQt.cpp \
+               gui/src/ViewHistoricoQt.cpp
+
+QT_GUI_SRC = gui/src/FabricaGuiQt.cpp \
+             $(QT_VIEWS_SRC)
+
 GUI_SRC = $(CONTROLADORES_SRC) \
-          $(VIEWS_SRC)
+          $(VIEWS_SRC) \
+          $(FABRICA_GUI_SRC) \
+          $(QT_GUI_SRC)
 
 # --- app ---
 APP_SRC = app/src/main.cpp \
@@ -124,6 +164,9 @@ help:
 	@echo "  make compile                          compila as bibliotecas (bin/*.dll ou bin/*.so) e a aplicacao (bin/app)"
 	@echo "  make componentes                      compila so as bibliotecas logicaNegocio, dataAccess e gui"
 	@echo "  make run                              executa a aplicacao"
+	@echo "  make compile-gui-qt-demo              compila o teste manual das telas Qt (bin/gui_qt_demo)"
+	@echo "  make run-gui-qt-demo                  abre as telas Qt (entre na fazenda 1 para ver os pastos de exemplo)"
+	@echo "  make run-gui-qt-demo-fumaca           percorre as telas Qt sozinho, sem tela (QT_QPA_PLATFORM=offscreen)"
 	@echo ""
 	@echo "Testes:"
 	@echo "  make test-all                         compila e executa todos os testes"
@@ -141,7 +184,7 @@ help:
 	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico, mapeador-pasto, mapeador-registro,"
 	@echo "                     fabrica-repositorios"
 	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
-	@echo "                     controlador-historico, controlador-principal"
+	@echo "                     controlador-historico, controlador-principal, fabrica-gui, views-qt"
 	@echo ""
 	@echo "Teste individual:"
 	@echo "  make compile-test-unit-<nome>         ex.: make compile-test-unit-pasto"
@@ -150,6 +193,7 @@ help:
 	@echo "  make run-test-<servico>"
 	@echo ""
 	@echo "Outros:"
+	@echo "  make print-moc                        mostra o caminho do moc do Qt (sobrescreva com MOC=...)"
 	@echo "  make docs                             gera a documentacao Doxygen em doc/"
 	@echo "  make clean                            apaga os executaveis, as bibliotecas e os objetos de bin/"
 
@@ -170,7 +214,7 @@ OBJ = bin/obj
 
 LOGICA_OBJ = $(patsubst %.cpp,$(OBJ)/logicaNegocio/%.o,$(CORE_SRC) $(LOGICA_NEGOCIO_SRC))
 DATA_OBJ   = $(patsubst %.cpp,$(OBJ)/dataAccess/%.o,$(DATA_ACCESS_SRC))
-GUI_OBJ    = $(patsubst %.cpp,$(OBJ)/gui/%.o,$(GUI_SRC))
+GUI_OBJ    = $(patsubst %.cpp,$(OBJ)/gui/%.o,$(GUI_SRC) $(GUI_MOC_SRC))
 APP_OBJ    = $(patsubst %.cpp,$(OBJ)/app/%.o,$(APP_SRC))
 
 $(OBJ)/logicaNegocio/%.o: %.cpp
@@ -183,7 +227,14 @@ $(OBJ)/dataAccess/%.o: %.cpp
 
 $(OBJ)/gui/%.o: %.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXX_STD) $(INCLUDES) $(PIC) $(DEPFLAGS) -DBOVICOUNT_GUI_EXPORTS -c $< -o $@
+	$(CXX) $(CXX_STD) $(INCLUDES) $(QT_CFLAGS) $(PIC) $(DEPFLAGS) -DBOVICOUNT_GUI_EXPORTS -c $< -o $@
+
+# Fontes gerados pelo moc a partir dos cabecalhos de GUI_MOC_HDR. PRECIOUS: o make nao os apaga
+# depois de compilar, entao o moc so roda de novo quando o cabecalho muda.
+.PRECIOUS: bin/moc/moc_%.cpp
+bin/moc/moc_%.cpp: gui/include/gui/%.hpp
+	@mkdir -p $(dir $@)
+	$(MOC) $(INCLUDES) $< -o $@
 
 $(OBJ)/app/%.o: %.cpp
 	@mkdir -p $(dir $@)
@@ -197,12 +248,28 @@ bin/dataAccess$(DLL): $(DATA_OBJ) bin/logicaNegocio$(DLL)
 	$(CXX) $(call LINK_DLL,dataAccess) $(LINK_RPATH) $(DATA_OBJ) $(call LIBREF,logicaNegocio) $(SQLITE_LIBS) -o $@
 
 bin/gui$(DLL): $(GUI_OBJ) bin/logicaNegocio$(DLL)
-	$(CXX) $(call LINK_DLL,gui) $(LINK_RPATH) $(GUI_OBJ) $(call LIBREF,logicaNegocio) -o $@
+	$(CXX) $(call LINK_DLL,gui) $(LINK_RPATH) $(GUI_OBJ) $(call LIBREF,logicaNegocio) $(QT_LIBS) -o $@
 
 bin/app$(EXE): $(APP_OBJ) bin/logicaNegocio$(DLL) bin/dataAccess$(DLL) bin/gui$(DLL)
 	$(CXX) $(APP_OBJ) $(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(LINK_RPATH) -o $@
 
 -include $(LOGICA_OBJ:.o=.d) $(DATA_OBJ:.o=.d) $(GUI_OBJ:.o=.d) $(APP_OBJ:.o=.d)
+
+
+#  Teste manual das telas Qt: liga nas mesmas bibliotecas do app e monta tudo pelas funcoes de entrada
+GUI_QT_DEMO_SRC = test/manual/main_gui_qt.cpp \
+                  app/src/MotorSimulado.cpp
+
+compile-gui-qt-demo: componentes
+	$(CXX) $(CXX_STD) $(INCLUDES) $(QT_TEST_PIC) $(QT_CFLAGS) $(GUI_QT_DEMO_SRC) \
+		$(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(QT_LIBS) $(LINK_RPATH) \
+		-o bin/gui_qt_demo$(EXE)
+
+run-gui-qt-demo:
+	./bin/gui_qt_demo
+
+run-gui-qt-demo-fumaca:
+	QT_QPA_PLATFORM=offscreen ./bin/gui_qt_demo --fumaca
 
 
 #  Testes unitarios: core
@@ -406,13 +473,36 @@ compile-test-unit-controlador-principal:
 run-test-unit-controlador-principal:
 	./bin/test_unit_controlador_principal
 
+# fabricas de GUI (console e Qt), com as views reais e servicos simulados no proprio teste.
+# Liga o Qt porque a funcao de entrada da gui tambem cria a FabricaGuiQt.
+compile-test-unit-fabrica-gui: $(GUI_MOC_SRC)
+	$(TEST_CXX) $(QT_TEST_PIC) $(QT_CFLAGS) \
+		$(CORE_SRC) logicaNegocio/src/usuario/Usuario.cpp $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) \
+		$(GUI_SRC) $(GUI_MOC_SRC) \
+		test/unit/gui/test_unit_fabrica_gui.cpp $(QT_LIBS) -o bin/test_unit_fabrica_gui
+
+run-test-unit-fabrica-gui:
+	./bin/test_unit_fabrica_gui
+
+# telas Qt dirigidas por temporizadores, sem tela (QT_QPA_PLATFORM=offscreen, definido no teste)
+compile-test-unit-views-qt: $(GUI_MOC_SRC)
+	$(TEST_CXX) $(QT_TEST_PIC) $(QT_CFLAGS) \
+		$(CORE_SRC) logicaNegocio/src/usuario/Usuario.cpp $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) \
+		$(QT_VIEWS_SRC) $(GUI_MOC_SRC) \
+		test/unit/gui/test_unit_views_qt.cpp $(QT_LIBS) -o bin/test_unit_views_qt
+
+run-test-unit-views-qt:
+	./bin/test_unit_views_qt
+
 compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
                                  compile-test-unit-controlador-contagem compile-test-unit-controlador-historico \
-                                 compile-test-unit-controlador-principal
+                                 compile-test-unit-controlador-principal compile-test-unit-fabrica-gui \
+                                 compile-test-unit-views-qt
 
 run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
                              run-test-unit-controlador-contagem run-test-unit-controlador-historico \
-                             run-test-unit-controlador-principal
+                             run-test-unit-controlador-principal run-test-unit-fabrica-gui \
+                             run-test-unit-views-qt
 
 
 #  Todos os testes unitarios
@@ -461,10 +551,14 @@ run-test-funcional:
 test-all: compile-test-unitarios compile-test-aceitacao compile-test-funcional \
           run-test-unitarios run-test-aceitacao run-test-funcional
 
+#  Caminho do moc em uso (o CI confere se ele existe antes de compilar)
+print-moc:
+	@echo $(MOC)
+
 #  Documentacao e limpeza
 docs:
 	doxygen Doxyfile
 
 clean:
-	rm -rf bin/obj
-	rm -f bin/app bin/app.exe bin/test_* bin/*.dll bin/*.dll.a bin/*.so
+	rm -rf bin/obj bin/moc
+	rm -f bin/app bin/app.exe bin/gui_qt_demo bin/gui_qt_demo.exe bin/test_* bin/*.dll bin/*.dll.a bin/*.so

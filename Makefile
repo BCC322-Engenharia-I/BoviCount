@@ -35,6 +35,15 @@ TEST_CXX = $(CXX) $(CXX_STD) $(INCLUDES) -DBOVICOUNT_STATIC
 SQLITE_CFLAGS := $(shell pkg-config --cflags sqlite3)
 SQLITE_LIBS   := $(shell pkg-config --libs sqlite3)
 
+# --- Qt 6 Widgets (pkg-config) ---
+# As flags valem so para o componente gui; o app e os testes nao incluem cabecalhos do Qt.
+QT_CFLAGS := $(shell pkg-config --cflags Qt6Widgets)
+QT_LIBS   := $(shell pkg-config --libs Qt6Widgets)
+
+# moc do Qt 6: fica em libexec (Linux: /usr/lib/qt6/libexec, MSYS2: share/qt6/bin).
+# Se nao for encontrado, informe o caminho: make MOC=/caminho/do/moc
+MOC ?= $(shell pkg-config --variable=libexecdir Qt6Core)/moc
+
 # --- core ---
 CORE_SRC = core/src/Data.cpp \
            core/src/DataHora.cpp
@@ -110,6 +119,11 @@ VIEWS_SRC = gui/src/ConsoleIO.cpp \
             gui/src/ViewMenuConsole.cpp \
             gui/src/GeradorImagemPng.cpp
 
+# cabecalhos com Q_OBJECT: o moc gera bin/moc/moc_<nome>.cpp para cada um, compilado na gui
+GUI_MOC_HDR =
+
+GUI_MOC_SRC = $(patsubst gui/include/gui/%.hpp,bin/moc/moc_%.cpp,$(GUI_MOC_HDR))
+
 GUI_SRC = $(CONTROLADORES_SRC) \
           $(VIEWS_SRC)
 
@@ -170,7 +184,7 @@ OBJ = bin/obj
 
 LOGICA_OBJ = $(patsubst %.cpp,$(OBJ)/logicaNegocio/%.o,$(CORE_SRC) $(LOGICA_NEGOCIO_SRC))
 DATA_OBJ   = $(patsubst %.cpp,$(OBJ)/dataAccess/%.o,$(DATA_ACCESS_SRC))
-GUI_OBJ    = $(patsubst %.cpp,$(OBJ)/gui/%.o,$(GUI_SRC))
+GUI_OBJ    = $(patsubst %.cpp,$(OBJ)/gui/%.o,$(GUI_SRC) $(GUI_MOC_SRC))
 APP_OBJ    = $(patsubst %.cpp,$(OBJ)/app/%.o,$(APP_SRC))
 
 $(OBJ)/logicaNegocio/%.o: %.cpp
@@ -183,7 +197,14 @@ $(OBJ)/dataAccess/%.o: %.cpp
 
 $(OBJ)/gui/%.o: %.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXX_STD) $(INCLUDES) $(PIC) $(DEPFLAGS) -DBOVICOUNT_GUI_EXPORTS -c $< -o $@
+	$(CXX) $(CXX_STD) $(INCLUDES) $(QT_CFLAGS) $(PIC) $(DEPFLAGS) -DBOVICOUNT_GUI_EXPORTS -c $< -o $@
+
+# Fontes gerados pelo moc a partir dos cabecalhos de GUI_MOC_HDR. PRECIOUS: o make nao os apaga
+# depois de compilar, entao o moc so roda de novo quando o cabecalho muda.
+.PRECIOUS: bin/moc/moc_%.cpp
+bin/moc/moc_%.cpp: gui/include/gui/%.hpp
+	@mkdir -p $(dir $@)
+	$(MOC) $(INCLUDES) $< -o $@
 
 $(OBJ)/app/%.o: %.cpp
 	@mkdir -p $(dir $@)
@@ -197,7 +218,7 @@ bin/dataAccess$(DLL): $(DATA_OBJ) bin/logicaNegocio$(DLL)
 	$(CXX) $(call LINK_DLL,dataAccess) $(LINK_RPATH) $(DATA_OBJ) $(call LIBREF,logicaNegocio) $(SQLITE_LIBS) -o $@
 
 bin/gui$(DLL): $(GUI_OBJ) bin/logicaNegocio$(DLL)
-	$(CXX) $(call LINK_DLL,gui) $(LINK_RPATH) $(GUI_OBJ) $(call LIBREF,logicaNegocio) -o $@
+	$(CXX) $(call LINK_DLL,gui) $(LINK_RPATH) $(GUI_OBJ) $(call LIBREF,logicaNegocio) $(QT_LIBS) -o $@
 
 bin/app$(EXE): $(APP_OBJ) bin/logicaNegocio$(DLL) bin/dataAccess$(DLL) bin/gui$(DLL)
 	$(CXX) $(APP_OBJ) $(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(LINK_RPATH) -o $@
@@ -466,5 +487,5 @@ docs:
 	doxygen Doxyfile
 
 clean:
-	rm -rf bin/obj
+	rm -rf bin/obj bin/moc
 	rm -f bin/app bin/app.exe bin/test_* bin/*.dll bin/*.dll.a bin/*.so

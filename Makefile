@@ -140,7 +140,8 @@ FABRICA_GUI_SRC = gui/src/ControladorSessao.cpp \
 
 # familia Qt (Widgets): fabrica e telas. Os cabecalhos com Q_OBJECT entram em GUI_MOC_HDR.
 QT_VIEWS_SRC = gui/src/JanelaMenuQt.cpp \
-               gui/src/ViewMenuQt.cpp
+               gui/src/ViewMenuQt.cpp \
+               gui/src/ViewPastosQt.cpp
 
 QT_GUI_SRC = gui/src/FabricaGuiQt.cpp \
              $(QT_VIEWS_SRC)

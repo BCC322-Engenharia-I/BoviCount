@@ -26,6 +26,8 @@
 #include "gui/EntradaGui.hpp"
 #include "gui/FabricaGuiConsole.hpp"
 #include "gui/FabricaGuiQt.hpp"
+#include "gui/ViewMenuQt.hpp"
+#include "gui/ViewPastosQt.hpp"
 
 /** @brief Sequência de chamadas feitas aos dublês. */
 typedef std::vector<std::string> Diario;
@@ -253,6 +255,9 @@ public:
             assert(fabrica.aplicacao != nullptr);
             assert(QCoreApplication::instance() == fabrica.aplicacao.get());
             assert(&fabrica.viewMenu() == &fabrica.viewMenu());  // a mesma view em toda chamada
+            // telas já em Qt
+            assert(dynamic_cast<ViewMenuQt*>(&fabrica.viewMenu()) != nullptr);
+            assert(dynamic_cast<ViewPastosQt*>(&fabrica.viewPastos()) != nullptr);
         }
         assert(QCoreApplication::instance() == nullptr);
 

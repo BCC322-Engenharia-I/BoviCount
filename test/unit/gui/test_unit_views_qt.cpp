@@ -18,12 +18,16 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QTableWidget>
 #include <QTimer>
 #include "gui/ViewMenuQt.hpp"
+#include "gui/ViewPastosQt.hpp"
 
 /** @brief Ação executada sobre o diálogo modal que estiver aberto. */
 typedef std::function<void(QWidget*)> AcaoModal;
@@ -73,9 +77,165 @@ static std::string textoDaMensagem(QWidget* modal) {
     return caixa->text().toStdString();
 }
 
+/**
+ * @brief Agenda a resposta a um QInputDialog: aplica o valor e confirma (ou cancela).
+ * @param responder Preenche o diálogo.
+ * @param confirmar @c true para OK, @c false para Cancelar.
+ */
+static void responderEntrada(const std::function<void(QInputDialog*)>& responder, bool confirmar = true) {
+    quandoAbrirModal([responder, confirmar](QWidget* modal) {
+        QInputDialog* dialogo = qobject_cast<QInputDialog*>(modal);
+        assert(dialogo != nullptr);
+        responder(dialogo);
+        if (confirmar) dialogo->accept(); else dialogo->reject();
+    });
+}
+
+/**
+ * @brief Agenda o preenchimento do formulário de pasto.
+ * @param nome        Nome a digitar.
+ * @param localizacao Localização a digitar.
+ * @param capacidade  Capacidade a escolher.
+ * @param confirmar   @c true para OK, @c false para Cancelar.
+ * @param vistos      Se não for nulo, recebe os valores que o formulário já trazia.
+ */
+static void preencherPasto(const QString& nome, const QString& localizacao, int capacidade,
+                           bool confirmar, DadosPasto* vistos = nullptr) {
+    quandoAbrirModal([=](QWidget* dialogo) {
+        assert(dialogo->objectName() == QStringLiteral("dialogoPasto"));
+        QLineEdit* campoNome = dialogo->findChild<QLineEdit*>(QStringLiteral("nome"));
+        QLineEdit* campoLocal = dialogo->findChild<QLineEdit*>(QStringLiteral("localizacao"));
+        QSpinBox* campoCapacidade = dialogo->findChild<QSpinBox*>(QStringLiteral("capacidade"));
+        if (vistos != nullptr) {
+            *vistos = DadosPasto(campoNome->text().toStdString(), campoLocal->text().toStdString(),
+                                 campoCapacidade->value());
+        }
+        campoNome->setText(nome);
+        campoLocal->setText(localizacao);
+        campoCapacidade->setValue(capacidade);
+        if (confirmar) static_cast<QDialog*>(dialogo)->accept(); else static_cast<QDialog*>(dialogo)->reject();
+    });
+}
+
+/**
+ * @brief Dois pastos de apoio para as listas.
+ * @return Coleção com os pastos 2 (Norte) e 5 (Sul).
+ */
+static Colecao<Pasto> doisPastos() {
+    Colecao<Pasto> pastos;
+    pastos.add(Pasto(2, DadosPasto("Pasto Fundo", "Norte", 200), 1));
+    pastos.add(Pasto(5, DadosPasto("Varzea", "Sul", 80), 1));
+    return pastos;
+}
+
 /** @brief Testes das views Qt. */
 class TesteViewsQt {
 public:
+    /** @brief A lista aparece numa janela não modal; lista vazia mostra o aviso. */
+    static void pastosLista() {
+        QWidget pai;
+        ViewPastosQt view(&pai);
+        view.mostrarPastos(doisPastos());
+
+        QDialog* janela = pai.findChild<QDialog*>(QStringLiteral("janelaPastos"));
+        QTableWidget* tabela = janela->findChild<QTableWidget*>(QStringLiteral("tabelaPastos"));
+        assert(janela->isVisible() && !janela->isModal());
+        assert(tabela->rowCount() == 2);
+        assert(tabela->item(0, 0)->text() == QStringLiteral("2"));
+        assert(tabela->item(0, 1)->text() == QStringLiteral("Pasto Fundo"));
+        assert(tabela->item(1, 2)->text() == QStringLiteral("Sul"));
+        assert(tabela->item(1, 3)->text() == QStringLiteral("80"));
+
+        view.mostrarPastos(Colecao<Pasto>());
+        assert(tabela->rowCount() == 0);
+        assert(janela->findChild<QLabel*>(QStringLiteral("semPastos"))->isVisibleTo(janela));
+
+        view.mostrarPasto(Pasto(9, DadosPasto("Novo", "Leste", 10), 1));
+        assert(tabela->rowCount() == 1);
+        assert(tabela->item(0, 1)->text() == QStringLiteral("Novo"));
+    }
+
+    /** @brief A busca devolve o texto digitado; cancelar devolve vazio (todos). */
+    static void pastosBusca() {
+        QWidget pai;
+        ViewPastosQt view(&pai);
+        responderEntrada([](QInputDialog* d) { d->setTextValue(QStringLiteral("Nor")); });
+        assert(view.lerBusca() == "Nor");
+        responderEntrada([](QInputDialog* d) { d->setTextValue(QStringLiteral("ignorado")); }, false);
+        assert(view.lerBusca().empty());
+    }
+
+    /** @brief O formulário de cadastro devolve os dados; cancelar devolve dados vazios. */
+    static void pastosCadastro() {
+        QWidget pai;
+        ViewPastosQt view(&pai);
+        DadosPasto vistos("x", "x", -1);
+        preencherPasto(QStringLiteral("Água Boa"), QStringLiteral("Serra"), 50, true, &vistos);
+        const DadosPasto dados = view.lerNovoPasto();
+        assert(vistos.name().empty() && vistos.capacity() == 0);  // o cadastro começa vazio
+        assert(dados.name() == "Água Boa");
+        assert(dados.location() == "Serra");
+        assert(dados.capacity() == 50);
+
+        preencherPasto(QStringLiteral("Outro"), QStringLiteral("Lugar"), 9, false);
+        const DadosPasto cancelado = view.lerNovoPasto();
+        assert(cancelado.name().empty() && cancelado.location().empty() && cancelado.capacity() == 0);
+    }
+
+    /** @brief Editar: escolhe entre os pastos listados e o formulário vem com os dados atuais. */
+    static void pastosEdicao() {
+        QWidget pai;
+        ViewPastosQt view(&pai);
+        view.mostrarPastos(doisPastos());
+
+        responderEntrada([](QInputDialog* d) {
+            assert(d->comboBoxItems().size() == 2);
+            d->setTextValue(d->comboBoxItems().at(1));  // [5] Varzea | Sul
+        });
+        assert(view.lerIdParaEdicao() == 5);
+
+        DadosPasto vistos("", "", 0);
+        preencherPasto(QStringLiteral("Varzea Grande"), QStringLiteral("Sul"), 90, true, &vistos);
+        const DadosPasto dados = view.lerDadosEdicao();
+        assert(vistos.name() == "Varzea" && vistos.location() == "Sul" && vistos.capacity() == 80);
+        assert(dados.name() == "Varzea Grande" && dados.capacity() == 90);
+
+        responderEntrada([](QInputDialog*) {}, false);
+        assert(view.lerIdParaEdicao() == 0);  // cancelado: o serviço recusa o id 0
+    }
+
+    /** @brief Remover sem lista pede o número; com lista, escolhe entre os pastos. */
+    static void pastosRemocao() {
+        QWidget pai;
+        ViewPastosQt view(&pai);
+        responderEntrada([](QInputDialog* d) { d->setIntValue(7); });
+        assert(view.lerIdParaRemocao() == 7);
+
+        view.mostrarPastos(doisPastos());
+        responderEntrada([](QInputDialog* d) { d->setTextValue(d->comboBoxItems().at(0)); });
+        assert(view.lerIdParaRemocao() == 2);
+    }
+
+    /** @brief O resultado aparece numa caixa de mensagem. */
+    static void pastosResultado() {
+        QWidget pai;
+        ViewPastosQt view(&pai);
+        std::string texto;
+        quandoAbrirModal([&texto](QWidget* modal) {
+            texto = textoDaMensagem(modal);
+            static_cast<QDialog*>(modal)->accept();
+        });
+        view.mostrarResultado(true);
+        assert(texto == "Operação realizada.");
+
+        quandoAbrirModal([&texto](QWidget* modal) {
+            texto = textoDaMensagem(modal);
+            static_cast<QDialog*>(modal)->accept();
+        });
+        view.mostrarResultado(false);
+        assert(texto.rfind("Recusado", 0) == 0);
+    }
+
     /** @brief O login devolve o papel, o id e a fazenda escolhidos, com a boas-vindas no topo. */
     static void menuLogin() {
         ViewMenuQt view;
@@ -172,6 +332,12 @@ int main() {
     TesteViewsQt::menuOpcoes();
     TesteViewsQt::menuLoginEscondeMenu();
     TesteViewsQt::menuMensagens();
+    TesteViewsQt::pastosLista();
+    TesteViewsQt::pastosBusca();
+    TesteViewsQt::pastosCadastro();
+    TesteViewsQt::pastosEdicao();
+    TesteViewsQt::pastosRemocao();
+    TesteViewsQt::pastosResultado();
     std::cout << "  test_unit_views_qt: OK" << std::endl;
     std::cout << "====================================" << std::endl;
     return 0;

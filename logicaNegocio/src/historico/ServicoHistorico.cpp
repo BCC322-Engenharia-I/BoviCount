@@ -51,7 +51,8 @@ ServicoHistorico::ServicoHistorico(const Sessao& sessao,
     : sessao(sessao),
       repositorioHistorico(repositorioHistorico),
       repositorioPastos(repositorioPastos),
-      regras() {}
+      regras(),
+      regrasConsulta() {}
 
 bool ServicoHistorico::save(const Contagem& contagem, int idPasto,
                             int totalConfirmado, Registro& registro) {
@@ -120,7 +121,7 @@ std::vector<Registro> ServicoHistorico::filtrar(const FiltroHistorico& filtro) c
 Colecao<Registro> ServicoHistorico::query(const FiltroHistorico& filtro) {
     Colecao<Registro> resultado;
 
-    if (!podeConsultar(sessao.user())) {
+    if (!podeConsultar(sessao.user()) || !consultaAceita(filtro)) {
         return resultado;
     }
 
@@ -132,7 +133,7 @@ Colecao<Registro> ServicoHistorico::query(const FiltroHistorico& filtro) {
 }
 
 bool ServicoHistorico::errorRate(const FiltroHistorico& filtro, double& taxa) {
-    if (!podeConsultar(sessao.user())) {
+    if (!podeConsultar(sessao.user()) || !consultaAceita(filtro)) {
         return false;
     }
 
@@ -163,4 +164,17 @@ bool ServicoHistorico::errorRate(const FiltroHistorico& filtro, double& taxa) {
 
 void ServicoHistorico::add(const Regra<DadosSalvamento>& regra) {
     regras.push_back(&regra);
+}
+
+void ServicoHistorico::add(const Regra<FiltroHistorico>& regra) {
+    regrasConsulta.push_back(&regra);
+}
+
+bool ServicoHistorico::consultaAceita(const FiltroHistorico& filtro) const {
+    for (std::size_t i = 0; i < regrasConsulta.size(); ++i) {
+        if (!regrasConsulta[i]->allows(filtro)) {
+            return false;
+        }
+    }
+    return true;
 }

@@ -35,6 +35,9 @@ public:
     explicit ServicoHistoricoFalso(Diario& diario)
         : diario(diario), aceita(true), total(-1), idPasto(0), confirmado(-1), pastoFiltro(0) {}
 
+    void add(const Regra<DadosSalvamento>&) override { diario.push_back("add"); }
+    void add(const Regra<FiltroHistorico>&) override { diario.push_back("add"); }
+
     bool save(const Contagem& contagem, int pasto, int totalConfirmado,
               Registro& registro) override {
         diario.push_back("save");

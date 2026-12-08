@@ -61,7 +61,10 @@ HISTORICO_SRC = logicaNegocio/src/historico/Registro.cpp \
 
 SERVICO_HISTORICO_SRC = logicaNegocio/src/historico/ServicoHistorico.cpp
 
-LOGICA_NEGOCIO_SRC = $(USUARIO_SRC) \
+FABRICA_SERVICOS_SRC = logicaNegocio/src/fabrica/FabricaServicos.cpp \
+                       logicaNegocio/src/fabrica/EntradaLogicaNegocio.cpp
+
+LOGICA_NEGOCIO_SRC = $(FABRICA_SERVICOS_SRC) $(USUARIO_SRC) \
                      $(PASTO_SRC) $(SERVICO_PASTOS_SRC) \
                      $(CONTAGEM_SRC) $(SERVICO_CONTAGEM_SRC) \
                      $(HISTORICO_SRC) $(SERVICO_HISTORICO_SRC)
@@ -134,7 +137,7 @@ help:
 	@echo "Testes unitarios por grupo (compile-test-<teste-unitario> / run-test-<teste-unitario>):"
 	@echo "  unit-core          data, datahora, iterador, colecao, regra"
 	@echo "  unit-entidades     pasto, registro, retangulo, imagem, contagem, regra-total"
-	@echo "  unit-servicos      servico-pastos, servico-historico, servico-contagem"
+	@echo "  unit-servicos      servico-pastos, servico-historico, servico-contagem, fabrica-servicos"
 	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico, mapeador-pasto, mapeador-registro,"
 	@echo "                     fabrica-repositorios"
 	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
@@ -307,10 +310,17 @@ compile-test-unit-servico-contagem:
 run-test-unit-servico-contagem:
 	./bin/test_unit_servico_contagem
 
-compile-test-unit-servicos: compile-test-unit-servico-pastos compile-test-unit-servico-historico \
+compile-test-unit-fabrica-servicos:
+	$(TEST_CXX) $(CORE_SRC) $(LOGICA_NEGOCIO_SRC) $(DATA_ACCESS_MEMORIA_SRC) \
+		test/unit/logicaNegocio/test_unit_fabrica_servicos.cpp -o bin/test_unit_fabrica_servicos
+
+run-test-unit-fabrica-servicos:
+	./bin/test_unit_fabrica_servicos
+
+compile-test-unit-servicos: compile-test-unit-fabrica-servicos compile-test-unit-servico-pastos compile-test-unit-servico-historico \
                             compile-test-unit-servico-contagem
 
-run-test-unit-servicos: run-test-unit-servico-pastos run-test-unit-servico-historico \
+run-test-unit-servicos: run-test-unit-fabrica-servicos run-test-unit-servico-pastos run-test-unit-servico-historico \
                         run-test-unit-servico-contagem
 
 

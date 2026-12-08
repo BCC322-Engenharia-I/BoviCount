@@ -8,6 +8,7 @@
 
 
 #include "core/Exportacao.hpp"
+#include <vector>
 #include "usuario/Sessao.hpp"
 #include "contagem_gado/contagem_gado.h"
 #include "contagem_gado/IServicoContagem.hpp"
@@ -47,6 +48,8 @@ private:
     Sessao sessao_;
     /** @brief Motor de detecção injetado; não é possuído pelo serviço. */
     MotorVisao& motor_;
+    /** @brief Regras sobre o resultado; ponteiros não proprietários. */
+    std::vector<const Regra<Contagem>*> regras_;
 
 public:
     /**
@@ -78,9 +81,20 @@ public:
      * @param contagem Recebe o resultado do motor quando o retorno é true.
      *                 Permanece inalterada quando o retorno é false.
      * @return true se todas as validações e a análise forem concluídas;
-     *         false se alguma validação ou o motor falhar.
+     *         false se alguma validação ou o motor falhar, ou se uma regra
+     *         registrada recusar o resultado.
      */
     bool countByImage(const Imagem& imagem, Contagem& contagem) override;
+
+    /**
+     * @brief Liga à contagem uma regra própria da fazenda.
+     *
+     * A regra é consultada depois que o motor conclui a análise e antes de a saída
+     * ser alterada.
+     *
+     * @param regra Regra a aplicar. Não é copiada: deve viver mais que o serviço.
+     */
+    void add(const Regra<Contagem>& regra) override;
 };
 
 } // namespace contagem_gado

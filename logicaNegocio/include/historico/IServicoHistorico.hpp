@@ -8,7 +8,9 @@
 
 #include "core/Colecao.hpp"
 #include "core/Consulta.hpp"
+#include "core/Regra.hpp"
 #include "contagem/Contagem.hpp"
+#include "historico/DadosSalvamento.hpp"
 #include "historico/FiltroHistorico.hpp"
 #include "historico/Registro.hpp"
 
@@ -40,7 +42,7 @@ public:
     /**
      * @brief Consulta as contagens salvas da fazenda do usuário.
      * @param filtro Período e, se quiser, pasto e funcionário.
-     * @return Contagens encontradas; vazia se não houver ou sem permissão.
+     * @return Contagens encontradas; vazia se não houver, sem permissão ou se uma regra recusar.
      */
     virtual Colecao<Registro> query(const FiltroHistorico& filtro) = 0;
 
@@ -48,9 +50,23 @@ public:
      * @brief Calcula o erro médio (em %) da contagem automática para o filtro.
      * @param filtro Período e, se quiser, pasto e funcionário.
      * @param taxa   Recebe a diferença média, em %; só é alterado quando o retorno é true.
-     * @return @c true se calculou, @c false se sem permissão ou sem contagem utilizável.
+     * @return @c true se calculou, @c false se sem permissão, se uma regra recusar o filtro
+     *         ou sem contagem utilizável.
      */
     virtual bool errorRate(const FiltroHistorico& filtro, double& taxa) = 0;
+
+    /**
+     * @brief Liga ao salvamento uma regra própria da fazenda.
+     * @param regra Regra consultada por save(); não é copiada e deve viver mais que o serviço.
+     */
+    virtual void add(const Regra<DadosSalvamento>& regra) = 0;
+
+    /**
+     * @brief Liga à consulta uma regra própria da fazenda.
+     * @param regra Regra consultada por query() e errorRate(); não é copiada e deve viver
+     *              mais que o serviço.
+     */
+    virtual void add(const Regra<FiltroHistorico>& regra) = 0;
 };
 
 #endif // ISERVICO_HISTORICO_HPP

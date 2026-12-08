@@ -122,7 +122,8 @@ public:
      *
      * @param filtro Período e, se quiser, pasto e funcionário.
      * @return As contagens encontradas, na ordem em que foram salvas. A lista
-     *         vem vazia se não houver contagens ou se o usuário não tiver permissão.
+     *         vem vazia se não houver contagens ou se o usuário não tiver permissão
+     *         ou uma regra de consulta recusar o filtro.
      */
     Colecao<Registro> query(const FiltroHistorico& filtro) override;
 
@@ -138,7 +139,8 @@ public:
      *
      * @param filtro Período e, se quiser, pasto e funcionário.
      * @param taxa   Recebe a diferença média, em %. Só é alterado quando o retorno é true.
-     * @return true se calculou; false se o usuário não tem permissão ou se não há
+     * @return true se calculou; false se o usuário não tem permissão, se uma regra recusar
+     *         o filtro ou se não há
      *         nenhuma contagem utilizável no filtro.
      */
     bool errorRate(const FiltroHistorico& filtro, double& taxa) override;
@@ -147,11 +149,20 @@ public:
      * @brief Liga ao salvamento uma regra própria da fazenda.
      *
      * A regra passa a valer em todo save(), que é recusado se ela não aceitar o total
-     * confirmado diante da capacidade do pasto. Não faz parte de IServicoHistorico.
+     * confirmado diante da capacidade do pasto.
      *
      * @param regra Regra a aplicar. Não é copiada: deve viver mais que o serviço.
      */
-    void add(const Regra<DadosSalvamento>& regra);
+    void add(const Regra<DadosSalvamento>& regra) override;
+
+    /**
+     * @brief Liga à consulta uma regra própria da fazenda.
+     *
+     * A regra passa a valer em query() e errorRate().
+     *
+     * @param regra Regra a aplicar. Não é copiada: deve viver mais que o serviço.
+     */
+    void add(const Regra<FiltroHistorico>& regra) override;
 
 private:
     /**
@@ -173,6 +184,16 @@ private:
      * @warning Ponteiros @b não proprietários: a regra deve viver mais que o serviço.
      */
     std::vector<const Regra<DadosSalvamento>*> regras;
+
+    /** @brief Regras de consulta; ponteiros não proprietários. */
+    std::vector<const Regra<FiltroHistorico>*> regrasConsulta;
+
+    /**
+     * @brief Pergunta às regras de consulta se o filtro é aceito.
+     * @param filtro Filtro pedido pelo usuário.
+     * @return @c true se todas aceitam (ou se não há regra).
+     */
+    bool consultaAceita(const FiltroHistorico& filtro) const;
 };
 
 #endif

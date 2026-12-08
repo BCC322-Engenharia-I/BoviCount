@@ -20,6 +20,8 @@
 #include <string>
 #include <vector>
 #include <QApplication>
+#include <QPushButton>
+#include <QTimer>
 #include "gui/ControladorSessao.hpp"
 #include "gui/EntradaGui.hpp"
 #include "gui/FabricaGuiConsole.hpp"
@@ -259,6 +261,26 @@ public:
         assert(outra.aplicacao != nullptr);
     }
 
+    /** @brief O controlador da fábrica Qt usa a janela do menu Qt: o clique em "Trocar" encerra a sessão. */
+    static void fabricaQtExecuta() {
+        Cenario c("");
+        FabricaGuiQt fabrica;
+        fabrica.viewMenu().mostrarBoasVindas();
+        std::unique_ptr<IControladorPrincipal> controlador =
+            fabrica.criarControladorPrincipal(Usuario(7, "Gestor", 1), c.pastos, c.historico,
+                                              c.contagem, c.motor);
+
+        QTimer::singleShot(0, []() {
+            for (QWidget* janela : QApplication::topLevelWidgets()) {
+                if (janela->objectName() == QStringLiteral("janelaMenu") && janela->isVisible()) {
+                    janela->findChild<QPushButton*>(QStringLiteral("opcao1"))->click();
+                }
+            }
+        });
+        assert(controlador->executar() == IControladorPrincipal::Saida::TrocarUsuario);
+        assert(c.diario.empty());
+    }
+
     /** @brief Com um QApplication já criado, a fábrica Qt usa o existente e não o destrói. */
     static void fabricaQtUsaAplicacaoExistente() {
         int argc = 1;
@@ -309,6 +331,7 @@ int main() {
     TesteFabricaGui::cadaLoginNovoControlador();
     TesteFabricaGui::viewsReaproveitadas();
     TesteFabricaGui::fabricaQtCriaAplicacao();
+    TesteFabricaGui::fabricaQtExecuta();
     TesteFabricaGui::fabricaQtUsaAplicacaoExistente();
     TesteFabricaGui::funcoesDeEntrada();
     std::cout << "  test_unit_fabrica_gui: OK" << std::endl;

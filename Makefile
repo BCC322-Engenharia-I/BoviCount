@@ -128,7 +128,7 @@ VIEWS_SRC = gui/src/ConsoleIO.cpp \
             gui/src/GeradorImagemPng.cpp
 
 # cabecalhos com Q_OBJECT: o moc gera bin/moc/moc_<nome>.cpp para cada um, compilado na gui
-GUI_MOC_HDR =
+GUI_MOC_HDR = gui/include/gui/JanelaMenuQt.hpp
 
 GUI_MOC_SRC = $(patsubst gui/include/gui/%.hpp,bin/moc/moc_%.cpp,$(GUI_MOC_HDR))
 
@@ -139,7 +139,11 @@ FABRICA_GUI_SRC = gui/src/ControladorSessao.cpp \
                   gui/src/EntradaGui.cpp
 
 # familia Qt (Widgets): fabrica e telas. Os cabecalhos com Q_OBJECT entram em GUI_MOC_HDR.
-QT_GUI_SRC = gui/src/FabricaGuiQt.cpp
+QT_VIEWS_SRC = gui/src/JanelaMenuQt.cpp \
+               gui/src/ViewMenuQt.cpp
+
+QT_GUI_SRC = gui/src/FabricaGuiQt.cpp \
+             $(QT_VIEWS_SRC)
 
 GUI_SRC = $(CONTROLADORES_SRC) \
           $(VIEWS_SRC) \
@@ -174,7 +178,7 @@ help:
 	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico, mapeador-pasto, mapeador-registro,"
 	@echo "                     fabrica-repositorios"
 	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
-	@echo "                     controlador-historico, controlador-principal, fabrica-gui"
+	@echo "                     controlador-historico, controlador-principal, fabrica-gui, views-qt"
 	@echo ""
 	@echo "Teste individual:"
 	@echo "  make compile-test-unit-<nome>         ex.: make compile-test-unit-pasto"
@@ -458,13 +462,25 @@ compile-test-unit-fabrica-gui: $(GUI_MOC_SRC)
 run-test-unit-fabrica-gui:
 	./bin/test_unit_fabrica_gui
 
+# telas Qt dirigidas por temporizadores, sem tela (QT_QPA_PLATFORM=offscreen, definido no teste)
+compile-test-unit-views-qt: $(GUI_MOC_SRC)
+	$(TEST_CXX) $(QT_TEST_PIC) $(QT_CFLAGS) \
+		$(CORE_SRC) logicaNegocio/src/usuario/Usuario.cpp $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) \
+		$(QT_VIEWS_SRC) $(GUI_MOC_SRC) \
+		test/unit/gui/test_unit_views_qt.cpp $(QT_LIBS) -o bin/test_unit_views_qt
+
+run-test-unit-views-qt:
+	./bin/test_unit_views_qt
+
 compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
                                  compile-test-unit-controlador-contagem compile-test-unit-controlador-historico \
-                                 compile-test-unit-controlador-principal compile-test-unit-fabrica-gui
+                                 compile-test-unit-controlador-principal compile-test-unit-fabrica-gui \
+                                 compile-test-unit-views-qt
 
 run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
                              run-test-unit-controlador-contagem run-test-unit-controlador-historico \
-                             run-test-unit-controlador-principal run-test-unit-fabrica-gui
+                             run-test-unit-controlador-principal run-test-unit-fabrica-gui \
+                             run-test-unit-views-qt
 
 
 #  Todos os testes unitarios

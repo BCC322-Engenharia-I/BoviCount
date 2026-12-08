@@ -9,7 +9,7 @@
 #include "gui/ConsoleIO.hpp"
 #include "gui/ViewContagemConsole.hpp"
 #include "gui/ViewHistoricoConsole.hpp"
-#include "gui/ViewMenuConsole.hpp"
+#include "gui/ViewMenuQt.hpp"
 #include "gui/ViewPastosConsole.hpp"
 
 namespace {
@@ -34,15 +34,16 @@ std::unique_ptr<QApplication> garantirAplicacao() {
 
 } // namespace
 
-// Enquanto as telas Qt não ficam prontas, as views de console ocupam o lugar delas.
+// Pastos, contagem e histórico ainda usam as views de console até as telas Qt ficarem prontas.
+// O menu vem primeiro: a janela dele é a principal, sobre a qual as outras telas abrem diálogos.
 struct FabricaGuiQt::Views {
+    ViewMenuQt menu;
     ConsoleIO console;
-    ViewMenuConsole menu;
     ViewPastosConsole pastos;
     ViewContagemConsole contagem;
     ViewHistoricoConsole historico;
 
-    Views() : console(), menu(console), pastos(console), contagem(console), historico(console, pastos) {}
+    Views() : menu(), console(), pastos(console), contagem(console), historico(console, pastos) {}
 };
 
 FabricaGuiQt::FabricaGuiQt() : aplicacao(garantirAplicacao()), views(new Views()) {}

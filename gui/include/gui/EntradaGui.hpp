@@ -16,7 +16,8 @@ extern "C" {
 
 /**
  * @brief Cria a fábrica de GUI da família pedida.
- * @param familia Família de views: @c "console" (teclado e tela).
+ * @param familia Família de views: @c "console" (teclado e tela) ou @c "qt" (janelas
+ *                Qt Widgets; cria o QApplication se ainda não houver).
  * @return A fábrica criada, ou @c nullptr se a família for desconhecida, @c nullptr,
  *         ou se a criação falhar.
  */

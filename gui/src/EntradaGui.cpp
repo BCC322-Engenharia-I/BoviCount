@@ -6,6 +6,7 @@
 
 #include <cstring>
 #include "gui/FabricaGuiConsole.hpp"
+#include "gui/FabricaGuiQt.hpp"
 
 IFabricaGui* bovicount_gui_criar_fabrica(const char* familia) {
     try {
@@ -14,6 +15,9 @@ IFabricaGui* bovicount_gui_criar_fabrica(const char* familia) {
         }
         if (std::strcmp(familia, "console") == 0) {
             return new FabricaGuiConsole();
+        }
+        if (std::strcmp(familia, "qt") == 0) {
+            return new FabricaGuiQt();
         }
         return nullptr;
     } catch (...) {

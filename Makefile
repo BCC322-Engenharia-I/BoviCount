@@ -8,6 +8,7 @@ ifeq ($(OS),Windows_NT)
     EXE := .exe
     DLL := .dll
     PIC :=
+    QT_TEST_PIC :=
     # lib<nome>.dll.a: biblioteca de importacao, gerada junto com a DLL. As DLLs ficam ao lado do
     # app.exe (bin/), porque o Windows nao tem rpath e procura as DLLs na pasta do executavel.
     LIBREF = bin/lib$(1).dll.a
@@ -18,6 +19,8 @@ else
     DLL := .so
     # -fvisibility=hidden: so o que leva a macro BOVICOUNT_<X>_API fica exportado, como no Windows
     PIC := -fPIC -fvisibility=hidden
+    # o Qt do Linux exige codigo com -fPIC tambem nos executaveis que o incluem (testes da gui)
+    QT_TEST_PIC := -fPIC
     LIBREF = bin/$(1).so
     LINK_DLL = -shared -Wl,-soname,$(1).so
     LINK_RPATH := -Wl,-rpath,'$$ORIGIN'
@@ -135,9 +138,13 @@ FABRICA_GUI_SRC = gui/src/ControladorSessao.cpp \
                   gui/src/FabricaGuiConsole.cpp \
                   gui/src/EntradaGui.cpp
 
+# familia Qt (Widgets): fabrica e telas. Os cabecalhos com Q_OBJECT entram em GUI_MOC_HDR.
+QT_GUI_SRC = gui/src/FabricaGuiQt.cpp
+
 GUI_SRC = $(CONTROLADORES_SRC) \
           $(VIEWS_SRC) \
-          $(FABRICA_GUI_SRC)
+          $(FABRICA_GUI_SRC) \
+          $(QT_GUI_SRC)
 
 # --- app ---
 APP_SRC = app/src/main.cpp \
@@ -440,11 +447,13 @@ compile-test-unit-controlador-principal:
 run-test-unit-controlador-principal:
 	./bin/test_unit_controlador_principal
 
-# fabrica de GUI de console, com as views reais e servicos simulados no proprio teste
-compile-test-unit-fabrica-gui:
-	$(TEST_CXX) $(CORE_SRC) logicaNegocio/src/usuario/Usuario.cpp $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) \
-		$(CONTROLADORES_SRC) $(VIEWS_SRC) $(FABRICA_GUI_SRC) \
-		test/unit/gui/test_unit_fabrica_gui.cpp -o bin/test_unit_fabrica_gui
+# fabricas de GUI (console e Qt), com as views reais e servicos simulados no proprio teste.
+# Liga o Qt porque a funcao de entrada da gui tambem cria a FabricaGuiQt.
+compile-test-unit-fabrica-gui: $(GUI_MOC_SRC)
+	$(TEST_CXX) $(QT_TEST_PIC) $(QT_CFLAGS) \
+		$(CORE_SRC) logicaNegocio/src/usuario/Usuario.cpp $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) \
+		$(GUI_SRC) $(GUI_MOC_SRC) \
+		test/unit/gui/test_unit_fabrica_gui.cpp $(QT_LIBS) -o bin/test_unit_fabrica_gui
 
 run-test-unit-fabrica-gui:
 	./bin/test_unit_fabrica_gui

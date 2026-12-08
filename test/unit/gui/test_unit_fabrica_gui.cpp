@@ -7,6 +7,9 @@
  * e a saída é capturada por um @c std::ostringstream. As views de console são as
  * reais. Os dublês anotam as chamadas em um mesmo diário.
  *
+ * Os casos da FabricaGuiQt rodam com @c QT_QPA_PLATFORM=offscreen (definido no
+ * início do main), então não precisam de tela.
+ *
  * Compile com `make compile-test-unit-fabrica-gui` e execute com
  * `make run-test-unit-fabrica-gui`.
  */
@@ -16,9 +19,11 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <QApplication>
 #include "gui/ControladorSessao.hpp"
 #include "gui/EntradaGui.hpp"
 #include "gui/FabricaGuiConsole.hpp"
+#include "gui/FabricaGuiQt.hpp"
 
 /** @brief Sequência de chamadas feitas aos dublês. */
 typedef std::vector<std::string> Diario;
@@ -238,12 +243,49 @@ public:
         assert(c.mostrou(">> RECUSADO"));
     }
 
-    /** @brief As funções de entrada criam só a família conhecida e aceitam nullptr. */
+    /** @brief Sem aplicação Qt, a fábrica Qt cria um QApplication, é dona dele e o destrói. */
+    static void fabricaQtCriaAplicacao() {
+        assert(QCoreApplication::instance() == nullptr);
+        {
+            FabricaGuiQt fabrica;
+            assert(fabrica.aplicacao != nullptr);
+            assert(QCoreApplication::instance() == fabrica.aplicacao.get());
+            assert(&fabrica.viewMenu() == &fabrica.viewMenu());  // a mesma view em toda chamada
+        }
+        assert(QCoreApplication::instance() == nullptr);
+
+        // depois de destruída, uma nova fábrica cria outro QApplication
+        FabricaGuiQt outra;
+        assert(outra.aplicacao != nullptr);
+    }
+
+    /** @brief Com um QApplication já criado, a fábrica Qt usa o existente e não o destrói. */
+    static void fabricaQtUsaAplicacaoExistente() {
+        int argc = 1;
+        char nome[] = "teste";
+        char* argv[] = {nome, nullptr};
+        QApplication existente(argc, argv);
+        {
+            FabricaGuiQt fabrica;
+            assert(fabrica.aplicacao == nullptr);
+            assert(QCoreApplication::instance() == &existente);
+        }
+        assert(QCoreApplication::instance() == &existente);
+    }
+
+    /** @brief As funções de entrada criam só as famílias conhecidas e aceitam nullptr. */
     static void funcoesDeEntrada() {
         IFabricaGui* fabrica = bovicount_gui_criar_fabrica("console");
         assert(fabrica != nullptr);
         assert(dynamic_cast<FabricaGuiConsole*>(fabrica) != nullptr);
         bovicount_gui_destruir_fabrica(fabrica);
+
+        fabrica = bovicount_gui_criar_fabrica("qt");
+        assert(fabrica != nullptr);
+        assert(dynamic_cast<FabricaGuiQt*>(fabrica) != nullptr);
+        assert(QCoreApplication::instance() != nullptr);
+        bovicount_gui_destruir_fabrica(fabrica);
+        assert(QCoreApplication::instance() == nullptr);
 
         assert(bovicount_gui_criar_fabrica("desconhecida") == nullptr);
         assert(bovicount_gui_criar_fabrica("") == nullptr);
@@ -257,6 +299,8 @@ public:
  * @return 0 se todos passarem (caso contrário o @c assert aborta o programa).
  */
 int main() {
+    qputenv("QT_QPA_PLATFORM", "offscreen");  // a fábrica Qt não precisa de tela no teste
+
     std::cout << "===== TESTE UNITARIO: FABRICA GUI =====" << std::endl;
     TesteFabricaGui::construtor();
     TesteFabricaGui::executarEncerra();
@@ -264,6 +308,8 @@ int main() {
     TesteFabricaGui::executarContagem();
     TesteFabricaGui::cadaLoginNovoControlador();
     TesteFabricaGui::viewsReaproveitadas();
+    TesteFabricaGui::fabricaQtCriaAplicacao();
+    TesteFabricaGui::fabricaQtUsaAplicacaoExistente();
     TesteFabricaGui::funcoesDeEntrada();
     std::cout << "  test_unit_fabrica_gui: OK" << std::endl;
     std::cout << "=======================================" << std::endl;

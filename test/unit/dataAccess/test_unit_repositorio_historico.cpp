@@ -3,10 +3,9 @@
  * @brief Teste unitário da classe RepositorioHistorico (repositório em memória).
  *
  * Usa apenas RepositorioHistorico e as classes de dado que ele guarda (Registro,
- * DataHora e Data): nenhum serviço participa. O construtor do repositório é
- * privado (Singleton); a classe TesteRepositorioHistorico é @c friend e por isso
- * cria um repositório local para cada teste. Também confere o estado interno
- * diretamente.
+ * DataHora e Data): nenhum serviço participa. Cada teste cria o seu próprio
+ * repositório local. A classe TesteRepositorioHistorico é @c friend de
+ * RepositorioHistorico e confere o estado interno diretamente.
  * Compile com `make compile-test-unit-repositorio-historico` e execute com
  * `make run-test-unit-repositorio-historico`.
  */

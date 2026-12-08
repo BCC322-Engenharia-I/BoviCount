@@ -6,6 +6,8 @@
 #ifndef REPOSITORIOHISTORICO_HPP
 #define REPOSITORIOHISTORICO_HPP
 
+
+#include "core/Exportacao.hpp"
 #include <string>
 #include <vector>
 #include "core/DataHora.hpp"
@@ -16,30 +18,35 @@
  * @class RepositorioHistorico
  * @brief Guarda, em memória, as contagens salvas.
  *
- * Existe uma única instância (padrão Singleton), obtida com instancia(), assim
- * como o RepositorioPastos. Cada registro é guardado junto com o número da
- * fazenda a que pertence, de modo que cada fazenda enxerga só o que é seu.
+ * Implementação em memória de IRepositorioHistorico, usada pelos testes e pela
+ * FabricaRepositoriosMemoria; a implementação que grava em disco é o
+ * MapeadorRegistro. Cada registro é guardado junto com o número da fazenda a que
+ * pertence, de modo que cada fazenda enxerga só o que é seu.
  *
- * Em produção apenas o ServicoHistorico usa esta classe; os testes também a
- * usam para gravar registros com datas conhecidas e para limpar os dados.
+ * Enquanto o `main` ainda monta os serviços pelo Singleton, a instância
+ * compartilhada continua disponível em instancia(); o construtor público permite
+ * criar repositórios locais (um por teste, ou um por fábrica).
  *
  * A classe não confere permissões nem valida dados: isso é trabalho do serviço.
  *
  * @note Não é copiável.
  * @see ServicoHistorico
  */
-class RepositorioHistorico : public IRepositorioHistorico {
+class BOVICOUNT_DATAACCESS_API RepositorioHistorico : public IRepositorioHistorico {
 public:
+    /** @brief Cria um repositório vazio, com o próximo id igual a 1. */
+    RepositorioHistorico();
+
     /**
-     * @brief Devolve a única instância do repositório.
+     * @brief Devolve a instância compartilhada do repositório.
      * @return Referência ao repositório compartilhado.
      */
     static RepositorioHistorico& instancia();
 
-    /** @brief Cópia proibida: existe uma única instância (Singleton). */
+    /** @brief Cópia proibida: o repositório é compartilhado; copiá-lo duplicaria os dados. */
     RepositorioHistorico(const RepositorioHistorico&) = delete;
 
-    /** @brief Atribuição proibida: existe uma única instância (Singleton). */
+    /** @brief Atribuição proibida: o repositório é compartilhado; copiá-lo duplicaria os dados. */
     RepositorioHistorico& operator=(const RepositorioHistorico&) = delete;
 
     /** @brief Destrutor. */
@@ -95,9 +102,6 @@ private:
         Registro registro;  ///< O registro guardado.
         int idPropriedade;  ///< Fazenda dona do registro.
     };
-
-    /** @brief Construtor privado (Singleton). */
-    RepositorioHistorico();
 
     std::vector<Entrada> entradas; ///< Registros guardados.
     int proximoId;                 ///< Número do próximo registro.

@@ -5,6 +5,7 @@
 #ifndef IREPOSITORIO_HISTORICO_HPP
 #define IREPOSITORIO_HISTORICO_HPP
 
+
 #include <string>
 #include <vector>
 #include "core/DataHora.hpp"

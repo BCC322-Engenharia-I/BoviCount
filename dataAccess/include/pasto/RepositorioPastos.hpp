@@ -5,6 +5,8 @@
 #ifndef REPOSITORIO_PASTOS_H
 #define REPOSITORIO_PASTOS_H
 
+
+#include "core/Exportacao.hpp"
 #include <set>
 #include <string>
 #include <vector>
@@ -23,7 +25,7 @@
  *
  * @see ServicoPastos
  */
-class RepositorioPastos : public IRepositorioPastos {
+class BOVICOUNT_DATAACCESS_API RepositorioPastos : public IRepositorioPastos {
 private:
     friend class TesteRepositorioPastos; ///< Acesso do teste unitário (test_unit_repositorio_pastos.cpp).
 

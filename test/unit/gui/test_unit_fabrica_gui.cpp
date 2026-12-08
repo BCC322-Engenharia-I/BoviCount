@@ -26,6 +26,7 @@
 #include "gui/EntradaGui.hpp"
 #include "gui/FabricaGuiConsole.hpp"
 #include "gui/FabricaGuiQt.hpp"
+#include "gui/ViewContagemQt.hpp"
 #include "gui/ViewMenuQt.hpp"
 #include "gui/ViewPastosQt.hpp"
 
@@ -258,6 +259,7 @@ public:
             // telas já em Qt
             assert(dynamic_cast<ViewMenuQt*>(&fabrica.viewMenu()) != nullptr);
             assert(dynamic_cast<ViewPastosQt*>(&fabrica.viewPastos()) != nullptr);
+            assert(dynamic_cast<ViewContagemQt*>(&fabrica.viewContagem()) != nullptr);
         }
         assert(QCoreApplication::instance() == nullptr);
 

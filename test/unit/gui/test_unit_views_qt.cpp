@@ -14,6 +14,8 @@
 #include <functional>
 #include <iostream>
 #include <string>
+#include <utility>
+#include <vector>
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
@@ -26,6 +28,7 @@
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QTimer>
+#include "gui/ViewContagemQt.hpp"
 #include "gui/ViewMenuQt.hpp"
 #include "gui/ViewPastosQt.hpp"
 
@@ -128,9 +131,115 @@ static Colecao<Pasto> doisPastos() {
     return pastos;
 }
 
+/**
+ * @brief Agenda a leitura e o fechamento da próxima caixa de mensagem.
+ * @param texto Recebe o texto da mensagem.
+ */
+static void lerMensagem(std::string& texto) {
+    quandoAbrirModal([&texto](QWidget* modal) {
+        texto = textoDaMensagem(modal);
+        static_cast<QDialog*>(modal)->accept();
+    });
+}
+
+/**
+ * @brief Agenda o preenchimento de um formulário: campos de texto e numéricos pelo nome.
+ * @param objeto    Nome de objeto esperado do diálogo.
+ * @param textos    Pares (nome do campo, texto).
+ * @param numeros   Pares (nome do campo, valor).
+ * @param confirmar @c true para OK, @c false para Cancelar.
+ */
+static void preencherFormulario(const QString& objeto,
+                                const std::vector<std::pair<QString, QString>>& textos,
+                                const std::vector<std::pair<QString, int>>& numeros, bool confirmar) {
+    quandoAbrirModal([=](QWidget* dialogo) {
+        assert(dialogo->objectName() == objeto);
+        for (const auto& campo : textos) dialogo->findChild<QLineEdit*>(campo.first)->setText(campo.second);
+        for (const auto& campo : numeros) dialogo->findChild<QSpinBox*>(campo.first)->setValue(campo.second);
+        if (confirmar) static_cast<QDialog*>(dialogo)->accept(); else static_cast<QDialog*>(dialogo)->reject();
+    });
+}
+
 /** @brief Testes das views Qt. */
 class TesteViewsQt {
 public:
+    /** @brief A contagem pede foto e quantidade num formulário só; a quantidade não abre outro diálogo. */
+    static void contagemFormulario() {
+        QWidget pai;
+        ViewContagemQt view(&pai);
+        preencherFormulario(QStringLiteral("dialogoContagem"), {{QStringLiteral("caminho"), QStringLiteral("foto.png")}},
+                            {{QStringLiteral("quantidade"), 12}}, true);
+        assert(view.lerCaminhoImagem() == "foto.png");
+        assert(view.quantidade.has_value());     // guardada pelo formulário
+        assert(view.lerQuantidadeAnimais() == 12);
+        assert(!view.quantidade.has_value());    // consumida
+
+        preencherFormulario(QStringLiteral("dialogoContagem"), {{QStringLiteral("caminho"), QStringLiteral("x.png")}},
+                            {{QStringLiteral("quantidade"), 5}}, false);
+        assert(view.lerCaminhoImagem().empty());  // cancelado: o serviço recusa
+        assert(view.lerQuantidadeAnimais() == 0);
+
+        // sem o formulário antes, a quantidade é perguntada num diálogo
+        responderEntrada([](QInputDialog* d) { d->setIntValue(4); });
+        assert(view.lerQuantidadeAnimais() == 4);
+    }
+
+    /** @brief A imagem de teste pede nome, largura e altura num formulário só. */
+    static void contagemImagem() {
+        QWidget pai;
+        ViewContagemQt view(&pai);
+        preencherFormulario(QStringLiteral("dialogoImagem"), {{QStringLiteral("nomeArquivo"), QStringLiteral("grande.png")}},
+                            {{QStringLiteral("largura"), 3840}, {QStringLiteral("altura"), 2161}}, true);
+        assert(view.lerNomeArquivo() == "grande.png");
+        assert(view.lerLargura() == 3840);
+        assert(view.lerAltura() == 2161);
+
+        preencherFormulario(QStringLiteral("dialogoImagem"), {}, {}, false);
+        assert(view.lerNomeArquivo().empty());  // cancelado: o gerador não cria arquivo sem nome
+        assert(view.lerLargura() == 0 && view.lerAltura() == 0);
+    }
+
+    /** @brief Recusa, contagem, imagem criada e falha aparecem em caixas de mensagem; aceite não abre caixa. */
+    static void contagemMensagens() {
+        QWidget pai;
+        ViewContagemQt view(&pai);
+        std::string texto;
+
+        lerMensagem(texto);
+        view.mostrarResultado(false);
+        assert(texto.rfind("Recusado", 0) == 0);
+
+        // aceite: se abrisse uma caixa, o temporizador a fecharia e marcaria "abriu"
+        bool abriu = false;
+        QTimer::singleShot(0, [&abriu]() {
+            if (QWidget* modal = QApplication::activeModalWidget()) {
+                abriu = true;
+                static_cast<QDialog*>(modal)->accept();
+            }
+        });
+        view.mostrarResultado(true);
+        QApplication::processEvents();
+        assert(!abriu);
+
+        Colecao<Retangulo> caixas;
+        caixas.add(Retangulo(0, 0, 5, 5));
+        caixas.add(Retangulo(9, 9, 5, 5));
+        caixas.add(Retangulo(20, 20, 5, 5));
+        lerMensagem(texto);
+        view.mostrarContagem(Contagem(Imagem("foto.png"), caixas, 0.25));
+        assert(texto.find("Análise realizada.") != std::string::npos);
+        assert(texto.find("Animais marcados: 3") != std::string::npos);
+        assert(texto.find("Tempo de análise: 0.25 s") != std::string::npos);
+
+        lerMensagem(texto);
+        view.mostrarImagemCriada("teste.png", 800, 600);
+        assert(texto == "Arquivo 'teste.png' criado (800x600).");
+
+        lerMensagem(texto);
+        view.mostrarFalhaCriacao();
+        assert(texto == "Não foi possível criar o arquivo.");
+    }
+
     /** @brief A lista aparece numa janela não modal; lista vazia mostra o aviso. */
     static void pastosLista() {
         QWidget pai;
@@ -338,6 +447,9 @@ int main() {
     TesteViewsQt::pastosEdicao();
     TesteViewsQt::pastosRemocao();
     TesteViewsQt::pastosResultado();
+    TesteViewsQt::contagemFormulario();
+    TesteViewsQt::contagemImagem();
+    TesteViewsQt::contagemMensagens();
     std::cout << "  test_unit_views_qt: OK" << std::endl;
     std::cout << "====================================" << std::endl;
     return 0;

@@ -5,6 +5,7 @@
 #ifndef IVIEW_CONTAGEM_HPP
 #define IVIEW_CONTAGEM_HPP
 
+
 #include <string>
 #include "contagem/Contagem.hpp"
 

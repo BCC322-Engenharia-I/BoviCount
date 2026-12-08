@@ -5,6 +5,8 @@
 #ifndef DADOS_PASTO_H
 #define DADOS_PASTO_H
 
+
+#include "core/Exportacao.hpp"
 #include <string>
 
 /**
@@ -17,7 +19,7 @@
  * @see ServicoPastos::create
  * @see ServicoPastos::update
  */
-class DadosPasto {
+class BOVICOUNT_LOGICA_API DadosPasto {
 private:
     std::string nome;           ///< Nome do pasto.
     std::string localizacao;    ///< Localização do pasto na fazenda.

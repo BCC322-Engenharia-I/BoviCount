@@ -5,6 +5,8 @@
 #ifndef ESTADO_CONTAGEM_HPP
 #define ESTADO_CONTAGEM_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "contagem/Contagem.hpp"
 
 /**
@@ -16,7 +18,7 @@
  *
  * @see Contagem
  */
-class EstadoContagem {
+class BOVICOUNT_GUI_API EstadoContagem {
 public:
     /** @brief Cria o estado sem nenhuma contagem. */
     EstadoContagem();

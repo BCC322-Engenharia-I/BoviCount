@@ -5,6 +5,7 @@
 #ifndef ISERVICO_PASTOS_H
 #define ISERVICO_PASTOS_H
 
+
 #include "core/Consulta.hpp"
 #include "core/Regra.hpp"
 #include "pasto/DadosPasto.hpp"

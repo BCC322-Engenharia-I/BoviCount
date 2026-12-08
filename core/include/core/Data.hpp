@@ -6,6 +6,8 @@
 #ifndef DATA_HPP
 #define DATA_HPP
 
+
+#include "core/Exportacao.hpp"
 /**
  * @class Data
  * @brief Uma data do calendário (ano, mês e dia), por exemplo 03/10/2026.
@@ -23,7 +25,7 @@
  */
 class TesteData;
 
-class Data {
+class BOVICOUNT_LOGICA_API Data {
 public:
     /**
      * @brief Cria a data zerada (0/0/0).

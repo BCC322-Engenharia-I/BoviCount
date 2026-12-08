@@ -5,6 +5,8 @@
 #ifndef VIEW_PASTOS_CONSOLE_HPP
 #define VIEW_PASTOS_CONSOLE_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "gui/ConsoleIO.hpp"
 #include "gui/IViewPastos.hpp"
 
@@ -15,7 +17,7 @@
  *
  * @see ControladorPastos
  */
-class ViewPastosConsole : public IViewPastos {
+class BOVICOUNT_GUI_API ViewPastosConsole : public IViewPastos {
 public:
     /** @brief Construtor padrão proibido: a view precisa do console. */
     ViewPastosConsole() = delete;

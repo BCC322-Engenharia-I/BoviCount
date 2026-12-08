@@ -5,6 +5,8 @@
 #ifndef VIEW_CONTAGEM_CONSOLE_HPP
 #define VIEW_CONTAGEM_CONSOLE_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "gui/ConsoleIO.hpp"
 #include "gui/IViewContagem.hpp"
 
@@ -15,7 +17,7 @@
  *
  * @see ControladorContagem
  */
-class ViewContagemConsole : public IViewContagem {
+class BOVICOUNT_GUI_API ViewContagemConsole : public IViewContagem {
 public:
     /** @brief Construtor padrão proibido: a view precisa do console. */
     ViewContagemConsole() = delete;

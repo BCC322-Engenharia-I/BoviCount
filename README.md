@@ -43,14 +43,16 @@ A especificação de requisitos descreve um sistema mais amplo, e a implementaç
 
 ## Como compilar e executar
 
-Requisitos: `g++` com suporte a C++17 e `make`.
+Requisitos: `g++` com suporte a C++17, `make`, `pkg-config` e a biblioteca de desenvolvimento do SQLite (`libsqlite3-dev` no Ubuntu; `mingw-w64-x86_64-sqlite3` e `mingw-w64-x86_64-pkgconf` no MSYS2). No Windows, use o MSYS2 com MinGW-w64.
 
 Na raiz do projeto:
 
 ```bash
-make compile   # compila a aplicação e gera bin/app
+make compile   # gera as bibliotecas (bin/*.dll no Windows, bin/*.so no Linux) e bin/app
 make run       # executa bin/app
 ```
+
+O sistema é dividido em três bibliotecas dinâmicas (`logicaNegocio`, `dataAccess` e `gui`, com o `core` dentro da `logicaNegocio`) e no executável `app`. As bibliotecas ficam em `bin/`, ao lado do `app`. `make componentes` gera só as bibliotecas.
 
 O comando `make` sem argumentos mostra a lista de comandos disponíveis.
 
@@ -116,7 +118,7 @@ A integração contínua (GitHub Actions) compila a aplicação e roda esses tes
 
 ```
 core/           Data, DataHora e os modelos de coleção, iterador, consulta e regra
-dataAccess/     interfaces e repositórios em memória (pastos, histórico)
+dataAccess/     interfaces, repositórios em memória, mapeadores SQLite (pastos, histórico) e fábricas de repositórios
 logicaNegocio/  entidades, interfaces de serviço e serviços (usuário, pasto, contagem, histórico)
 gui/            interfaces de view e de controlador, controladores e views de console
 app/            main.cpp (monta os objetos e inicia o controlador principal) e MotorSimulado

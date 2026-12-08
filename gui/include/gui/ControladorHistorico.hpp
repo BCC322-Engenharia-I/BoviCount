@@ -5,6 +5,8 @@
 #ifndef CONTROLADOR_HISTORICO_HPP
 #define CONTROLADOR_HISTORICO_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "gui/EstadoContagem.hpp"
 #include "gui/IControladorHistorico.hpp"
 #include "gui/IViewHistorico.hpp"
@@ -22,7 +24,7 @@
  * @see IViewHistorico
  * @see EstadoContagem
  */
-class ControladorHistorico : public IControladorHistorico {
+class BOVICOUNT_GUI_API ControladorHistorico : public IControladorHistorico {
 public:
     /** @brief Construtor padrão proibido: o controlador precisa das dependências. */
     ControladorHistorico() = delete;

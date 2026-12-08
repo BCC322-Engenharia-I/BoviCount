@@ -6,6 +6,8 @@
 #ifndef RETANGULO_HPP
 #define RETANGULO_HPP
 
+
+#include "core/Exportacao.hpp"
 /**
  * @class Retangulo
  * @brief A marcação desenhada ao redor de um animal na foto.
@@ -15,7 +17,7 @@
  *
  * @see Contagem::boxes
  */
-class Retangulo {
+class BOVICOUNT_LOGICA_API Retangulo {
 public:
     /** @brief Cria uma marcação vazia: posição (0, 0) e tamanho 0 x 0. */
     Retangulo();

@@ -5,6 +5,7 @@
 #ifndef IMOTOR_CONFIGURAVEL_HPP
 #define IMOTOR_CONFIGURAVEL_HPP
 
+
 namespace contagem_gado {
 
 /**

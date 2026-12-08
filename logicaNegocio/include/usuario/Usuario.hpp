@@ -5,6 +5,8 @@
 #ifndef USUARIO_H
 #define USUARIO_H
 
+
+#include "core/Exportacao.hpp"
 #include <string>
 
 /**
@@ -16,7 +18,7 @@
  *
  * @see Sessao
  */
-class Usuario {
+class BOVICOUNT_LOGICA_API Usuario {
 private:
     int idUsuario;          ///< Número que identifica o usuário.
     std::string papel;      ///< Papel do usuário ("Gestor", "Funcionário" ou "Administrador").

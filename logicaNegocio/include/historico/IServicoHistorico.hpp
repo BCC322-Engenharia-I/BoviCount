@@ -5,6 +5,7 @@
 #ifndef ISERVICO_HISTORICO_HPP
 #define ISERVICO_HISTORICO_HPP
 
+
 #include "core/Colecao.hpp"
 #include "core/Consulta.hpp"
 #include "contagem/Contagem.hpp"

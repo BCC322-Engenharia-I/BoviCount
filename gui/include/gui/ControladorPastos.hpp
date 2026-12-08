@@ -5,6 +5,8 @@
 #ifndef CONTROLADOR_PASTOS_HPP
 #define CONTROLADOR_PASTOS_HPP
 
+
+#include "core/Exportacao.hpp"
 #include <string>
 #include "gui/IControladorPastos.hpp"
 #include "gui/IViewPastos.hpp"
@@ -20,7 +22,7 @@
  * @see IServicoPastos
  * @see IViewPastos
  */
-class ControladorPastos : public IControladorPastos {
+class BOVICOUNT_GUI_API ControladorPastos : public IControladorPastos {
 public:
     /** @brief Construtor padrão proibido: o controlador precisa das dependências. */
     ControladorPastos() = delete;

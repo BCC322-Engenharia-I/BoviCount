@@ -5,6 +5,7 @@
 #ifndef IVIEW_HISTORICO_HPP
 #define IVIEW_HISTORICO_HPP
 
+
 #include "core/Colecao.hpp"
 #include "historico/FiltroHistorico.hpp"
 #include "historico/Registro.hpp"

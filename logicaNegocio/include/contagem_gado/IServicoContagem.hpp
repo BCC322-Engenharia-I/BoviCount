@@ -5,6 +5,7 @@
 #ifndef ISERVICO_CONTAGEM_HPP
 #define ISERVICO_CONTAGEM_HPP
 
+
 #include "contagem/Contagem.hpp"
 #include "contagem/Imagem.hpp"
 

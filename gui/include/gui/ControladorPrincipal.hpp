@@ -5,6 +5,8 @@
 #ifndef CONTROLADOR_PRINCIPAL_HPP
 #define CONTROLADOR_PRINCIPAL_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "gui/IControladorContagem.hpp"
 #include "gui/IControladorHistorico.hpp"
 #include "gui/IControladorPastos.hpp"
@@ -19,7 +21,7 @@
  *
  * @see IViewMenu
  */
-class ControladorPrincipal {
+class BOVICOUNT_GUI_API ControladorPrincipal {
 public:
     /** @brief Por que o menu terminou. */
     enum class Saida {

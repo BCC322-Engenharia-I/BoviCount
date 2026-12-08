@@ -5,6 +5,7 @@
 #ifndef IVIEW_PASTOS_HPP
 #define IVIEW_PASTOS_HPP
 
+
 #include <string>
 #include "core/Colecao.hpp"
 #include "pasto/DadosPasto.hpp"

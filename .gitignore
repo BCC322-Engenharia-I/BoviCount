@@ -4,4 +4,4 @@ doc/*
 !doc/placeholder
 *.jpeg
 *.jpg
-*.png
+*.png*.db

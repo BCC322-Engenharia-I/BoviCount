@@ -5,6 +5,8 @@
 #ifndef SESSAO_H
 #define SESSAO_H
 
+
+#include "core/Exportacao.hpp"
 #include "usuario/Usuario.hpp"
 
 /**
@@ -16,7 +18,7 @@
  * @see Usuario
  * @see ServicoPastos
  */
-class Sessao {
+class BOVICOUNT_LOGICA_API Sessao {
 private:
     Usuario usuario;    ///< Usuário autenticado nesta sessão (guardado por cópia).
 

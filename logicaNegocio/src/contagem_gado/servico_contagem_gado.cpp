@@ -183,7 +183,7 @@ bool imagemDentroDe4K(const std::filesystem::path& arquivo,
 
 // Mantém uma cópia da sessão e uma referência ao motor fornecido externamente.
 ServicoContagem::ServicoContagem(const Sessao& sessao, MotorVisao& motor)
-    : sessao_(sessao), motor_(motor) {}
+    : sessao_(sessao), motor_(motor), regras_() {}
 
 // As validações ocorrem antes de chamar o motor; a saída só é atualizada
 // após o retorno de sucesso de detect(). Veja a documentação no .h.
@@ -221,8 +221,19 @@ bool ServicoContagem::countByImage(const Imagem& imagem, Contagem& contagem) {
         return false;
     }
 
+    // regras proprias da fazenda
+    for (const Regra<Contagem>* regra : regras_) {
+        if (!regra->allows(temporaria)) {
+            return false;
+        }
+    }
+
     contagem = temporaria;
     return true;
+}
+
+void ServicoContagem::add(const Regra<Contagem>& regra) {
+    regras_.push_back(&regra);
 }
 
 } // namespace contagem_gado

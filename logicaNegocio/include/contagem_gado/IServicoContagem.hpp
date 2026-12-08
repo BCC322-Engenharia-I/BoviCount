@@ -8,6 +8,7 @@
 
 #include "contagem/Contagem.hpp"
 #include "contagem/Imagem.hpp"
+#include "core/Regra.hpp"
 
 namespace contagem_gado {
 
@@ -32,6 +33,15 @@ public:
      * @return @c true se a análise foi concluída, @c false se recusou ou falhou.
      */
     virtual bool countByImage(const Imagem& imagem, Contagem& contagem) = 0;
+
+    /**
+     * @brief Liga à contagem uma regra própria da fazenda.
+     *
+     * A regra avalia o resultado da análise; se recusar, countByImage() devolve false.
+     *
+     * @param regra Regra a aplicar; não é copiada e deve viver mais que o serviço.
+     */
+    virtual void add(const Regra<Contagem>& regra) = 0;
 };
 
 } // namespace contagem_gado

@@ -277,6 +277,65 @@ static void testePolimorfismoESubstituicao() {
     assert(c.total() == 7);
 }
 
+/** @brief Regra de apoio: aceita até um máximo de animais e conta as consultas. */
+class RegraMaximoAnimais : public Regra<Contagem> {
+public:
+    int maximo;                ///< Maior total aceito.
+    mutable int consultas = 0; ///< Quantas vezes foi consultada.
+
+    /** @brief Cria a regra com o máximo dado. */
+    explicit RegraMaximoAnimais(int maximo) : maximo(maximo) {}
+
+    bool allows(const Contagem& contagem) const override {
+        ++consultas;
+        return contagem.total() <= maximo;
+    }
+};
+
+/** @brief Regra que aceita: a contagem sai normalmente. */
+static void testeRegraAceita() {
+    limpar();
+    MotorSimulado motor(7);
+    ServicoContagem servico(Sessao(Usuario(5, "Funcionário", 1)), motor);
+    RegraMaximoAnimais regra(7);
+    servico.add(regra);
+
+    Contagem c;
+    assert(servico.countByImage(Imagem(criarPNG("foto.png", 640, 480)), c));
+    assert(c.total() == 7 && regra.consultas == 1);
+}
+
+/** @brief Basta uma regra recusar: devolve false e a saída fica intacta. */
+static void testeRegraRecusa() {
+    limpar();
+    MotorSimulado motor(7);
+    ServicoContagem concreto(Sessao(Usuario(5, "Funcionário", 1)), motor);
+    IServicoContagem& servico = concreto;
+    RegraMaximoAnimais aceita(100);
+    RegraMaximoAnimais recusa(6);
+    servico.add(aceita);
+    servico.add(recusa);
+
+    Contagem c = contagemAnterior();
+    assert(!servico.countByImage(Imagem(criarPNG("foto.png", 640, 480)), c));
+    assert(inalterada(c));
+    assert(motor.chamadas == 1 && aceita.consultas == 1 && recusa.consultas == 1);
+}
+
+/** @brief Imagem recusada ou falha do motor não chegam às regras. */
+static void testeRegraSoAvaliaAnaliseConcluida() {
+    limpar();
+    MotorSimulado motor(7, true);
+    ServicoContagem servico(Sessao(Usuario(5, "Funcionário", 1)), motor);
+    RegraMaximoAnimais regra(100);
+    servico.add(regra);
+
+    Contagem c;
+    assert(!servico.countByImage(Imagem(""), c));
+    assert(!servico.countByImage(Imagem(criarPNG("foto.png", 640, 480)), c));
+    assert(regra.consultas == 0);
+}
+
 /**
  * @brief Executa o teste unitário de ServicoContagem e remove a pasta temporária no fim.
  * @return 0 se todos passarem (caso contrário o @c assert aborta o programa).
@@ -290,6 +349,9 @@ int main() {
     testeLimite4K();
     testeFalhaDoMotor();
     testePolimorfismoESubstituicao();
+    testeRegraAceita();
+    testeRegraRecusa();
+    testeRegraSoAvaliaAnaliseConcluida();
     std::error_code erro;
     fs::remove_all(pasta(), erro);
     std::cout << "  test_unit_servico_contagem: OK" << std::endl;

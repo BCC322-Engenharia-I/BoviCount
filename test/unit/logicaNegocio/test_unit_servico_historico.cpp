@@ -366,6 +366,62 @@ static void testePolimorfismoEInjecao() {
     assert(consulta.query(tudo()).size() == 1);
 }
 
+/** @brief Regra de apoio: o período não pode passar de um ano civil para outro. */
+class RegraMesmoAno : public Regra<FiltroHistorico> {
+public:
+    mutable int consultas = 0; ///< Quantas vezes foi consultada.
+
+    bool allows(const FiltroHistorico& filtro) const override {
+        ++consultas;
+        return filtro.start().year() == filtro.end().year();
+    }
+};
+
+/** @brief Regra de consulta que aceita: query e errorRate respondem normalmente. */
+static void testeRegraConsultaAceita() {
+    RepositorioHistoricoFalso historico;
+    RepositorioPastos pastos;
+    semear(historico, 1, Data(2026, 10, 6), 5, 1, 180, 200);
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), historico, pastos);
+    RegraMesmoAno regra;
+    gestor.add(regra);
+
+    double taxa = 0.0;
+    assert(gestor.query(outubro()).size() == 1);
+    assert(gestor.errorRate(outubro(), taxa) && quase(taxa, 10.0));
+    assert(regra.consultas == 2);
+}
+
+/** @brief Regra que recusa: lista vazia, errorRate false e taxa intacta. */
+static void testeRegraConsultaRecusa() {
+    RepositorioHistoricoFalso historico;
+    RepositorioPastos pastos;
+    semear(historico, 1, Data(2026, 10, 6), 5, 1, 180, 200);
+    ServicoHistorico concreto(Sessao(Usuario(1, "Gestor", 1)), historico, pastos);
+    IServicoHistorico& gestor = concreto;
+    RegraMesmoAno regra;
+    gestor.add(regra);
+
+    double taxa = -1.0;
+    assert(gestor.query(tudo()).size() == 0);
+    assert(!gestor.errorRate(tudo(), taxa));
+    assert(quase(taxa, -1.0));
+}
+
+/** @brief Sem permissão, a regra de consulta nem é perguntada. */
+static void testeRegraConsultaSemPermissao() {
+    RepositorioHistoricoFalso historico;
+    RepositorioPastos pastos;
+    ServicoHistorico func(Sessao(Usuario(5, "Funcionário", 1)), historico, pastos);
+    RegraMesmoAno regra;
+    func.add(regra);
+
+    double taxa = -1.0;
+    assert(func.query(outubro()).size() == 0);
+    assert(!func.errorRate(outubro(), taxa));
+    assert(regra.consultas == 0);
+}
+
 /**
  * @brief Executa o teste unitário de ServicoHistorico.
  * @return 0 se todos passarem (caso contrário o @c assert aborta o programa).
@@ -385,6 +441,9 @@ int main() {
     testeErroRecusas();
     testeErroRespeitaFiltroEFazenda();
     testePolimorfismoEInjecao();
+    testeRegraConsultaAceita();
+    testeRegraConsultaRecusa();
+    testeRegraConsultaSemPermissao();
     std::cout << "  test_unit_servico_historico: OK" << std::endl;
     std::cout << "=============================================" << std::endl;
     return 0;

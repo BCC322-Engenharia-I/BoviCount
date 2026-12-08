@@ -26,6 +26,8 @@ public:
     /** @brief Cria o dublê que aceita. */
     explicit ServicoContagemFalso(Diario& diario) : diario(diario), aceita(true), caminho() {}
 
+    void add(const Regra<Contagem>&) override { diario.push_back("add"); }
+
     bool countByImage(const Imagem& imagem, Contagem& contagem) override {
         diario.push_back("countByImage");
         caminho = imagem.path();

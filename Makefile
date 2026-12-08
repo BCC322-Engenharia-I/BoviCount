@@ -129,8 +129,13 @@ GUI_MOC_HDR =
 
 GUI_MOC_SRC = $(patsubst gui/include/gui/%.hpp,bin/moc/moc_%.cpp,$(GUI_MOC_HDR))
 
+# fabricas de GUI: montagem dos controladores por login, comum as familias de views
+FABRICA_GUI_SRC = gui/src/ControladorSessao.cpp \
+                  gui/src/FabricaGuiBase.cpp
+
 GUI_SRC = $(CONTROLADORES_SRC) \
-          $(VIEWS_SRC)
+          $(VIEWS_SRC) \
+          $(FABRICA_GUI_SRC)
 
 # --- app ---
 APP_SRC = app/src/main.cpp \

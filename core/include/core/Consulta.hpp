@@ -1,17 +1,29 @@
+/**
+ * @file Consulta.hpp
+ * @brief Declaração da interface Consulta.
+ */
 #ifndef CONSULTA_H
 #define CONSULTA_H
 
 #include "core/Colecao.hpp"
 
-// Modelo comum a toda busca do sistema.
-// Quem usa escreve sempre "query(filtro)", seja para buscar pastos ou contagens.
+/**
+ * @class Consulta
+ * @brief Modelo comum a toda busca do sistema: sempre query(filtro).
+ * @tparam T Tipo dos resultados.
+ * @tparam F Tipo do filtro.
+ */
 template <class T, class F>
 class Consulta {
 public:
+    /** @brief Destrutor virtual. */
     virtual ~Consulta() {}
 
-    // Recebe um filtro (o que buscar) e devolve a lista de resultados.
-    // A lista vem vazia quando nada e encontrado ou quando o usuario nao tem permissao.
+    /**
+     * @brief Busca os itens que atendem ao filtro.
+     * @param filtro O que buscar.
+     * @return Resultados; vazia se nada for encontrado ou se a busca for recusada.
+     */
     virtual Colecao<T> query(const F& filtro) = 0;
 };
 

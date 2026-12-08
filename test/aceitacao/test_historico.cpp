@@ -49,27 +49,18 @@ public:
 };
 
 /**
- * @brief Apaga os dados dos repositórios de pastos e de histórico.
- *
- * Chamada no início de cada teste para que um não interfira no outro.
- */
-static void limpar() {
-    RepositorioPastos::instancia().limpar();
-    RepositorioHistorico::instancia().limpar();
-}
-
-/**
  * @brief Grava direto no RepositorioPastos um pasto de apoio para os testes.
  *
+ * @param repo        Repositório onde gravar.
  * @param nome        Nome do pasto.
  * @param localizacao Localização do pasto.
  * @param capacidade  Capacidade do pasto.
  * @param fazenda     Fazenda dona do pasto.
  * @return O pasto gravado, já com o seu número.
  */
-static Pasto semearPasto(const std::string& nome, const std::string& localizacao,
+static Pasto semearPasto(RepositorioPastos& repo, const std::string& nome, const std::string& localizacao,
                          int capacidade, int fazenda) {
-    return RepositorioPastos::instancia().inserir(DadosPasto(nome, localizacao, capacidade), fazenda);
+    return repo.inserir(DadosPasto(nome, localizacao, capacidade), fazenda);
 }
 
 /**
@@ -98,6 +89,7 @@ static Contagem criarContagem(const std::string& caminho, int animais) {
  * @brief Grava direto no repositório uma contagem com data conhecida.
  *
  * O servico sempre usa a data de hoje; os testes de período e de erro precisam de datas fixas.
+ * @param repo       Repositório onde gravar.
  * @param fazenda    Fazenda dona do registro.
  * @param data       Dia em que a contagem foi salva.
  * @param operador   Funcionário que contou.
@@ -105,9 +97,9 @@ static Contagem criarContagem(const std::string& caminho, int animais) {
  * @param calculado  Total calculado pelo sistema.
  * @param confirmado Total confirmado pelo usuário.
  */
-static void semear(int fazenda, const Data& data, int operador, int pasto,
+static void semear(RepositorioHistorico& repo, int fazenda, const Data& data, int operador, int pasto,
                    int calculado, int confirmado) {
-    RepositorioHistorico::instancia().inserir(DataHora(data, 9, 30, 0), operador, pasto,
+    repo.inserir(DataHora(data, 9, 30, 0), operador, pasto,
                                               calculado, confirmado, "marcada.jpg", fazenda);
 }
 
@@ -149,12 +141,13 @@ static void testeData() {
  * Confere todos os campos do Registro (quem contou, pasto, totais, foto e data de hoje) e que o Gestor enxerga o registro na consulta.
  */
 static void testeSalvarFuncionario() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
-    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
+    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
 
     Pasto fundo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
 
     Data antes = DataHora::agora().date();
     Registro r;
@@ -186,11 +179,12 @@ static void testeSalvarFuncionario() {
  * O histórico guarda 180 como calculado e 200 como confirmado.
  */
 static void testeSalvarComCorrecao() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
 
     Pasto fundo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
 
     Registro r;
     assert(joao.save(criarContagem("foto.jpg", 180), fundo.id(), 200, r));
@@ -202,12 +196,13 @@ static void testeSalvarComCorrecao() {
  * @brief Gestor e Administrador também podem salvar contagens.
  */
 static void testeSalvarGestorEAdministrador() {
-    limpar();
-    ServicoHistorico comoGestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
-    ServicoHistorico comoAdmin(Sessao(Usuario(2, "Administrador", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico comoGestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
+    ServicoHistorico comoAdmin(Sessao(Usuario(2, "Administrador", 1)), repoHistorico, repoPastos);
 
     Pasto fundo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
 
     Registro a, b;
     assert(comoGestor.save(criarContagem("a.png", 10), fundo.id(), 10, a));
@@ -221,11 +216,12 @@ static void testeSalvarGestorEAdministrador() {
  * @brief Foto sem animais: total 0 é um resultado válido e pode ser salvo.
  */
 static void testeSalvarContagemZero() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
 
     Pasto vazio;
-    vazio = semearPasto("Pasto Vazio", "Sede", 50, 1);
+    vazio = semearPasto(repoPastos, "Pasto Vazio", "Sede", 50, 1);
 
     Registro r;
     assert(joao.save(criarContagem("vazio.jpg", 0), vazio.id(), 0, r));
@@ -239,13 +235,14 @@ static void testeSalvarContagemZero() {
  * Cobre pasto inexistente, pasto de outra fazenda, contagem sem foto, total confirmado negativo e papel desconhecido. Em todos os casos o Registro de saída continua vazio (id 0) e o histórico continua sem registros.
  */
 static void testeSalvarRecusas() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
-    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
+    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
 
     Pasto fundo, alheio;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
-    alheio = semearPasto("Pasto Alheio", "Longe", 80, 2);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
+    alheio = semearPasto(repoPastos, "Pasto Alheio", "Longe", 80, 2);
 
     // pasto que nao existe
     Registro r1;
@@ -269,7 +266,7 @@ static void testeSalvarRecusas() {
     assert(r4.id() == 0);
 
     // papel desconhecido
-    ServicoHistorico intruso(Sessao(Usuario(7, "Visitante", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico intruso(Sessao(Usuario(7, "Visitante", 1)), repoHistorico, repoPastos);
     Registro r5;
     assert(!intruso.save(criarContagem("foto.jpg", 185), fundo.id(), 185, r5));
     assert(r5.id() == 0);
@@ -285,33 +282,35 @@ static void testeSalvarRecusas() {
  * contagens salvas não é marcado.
  */
 static void testeSalvarMarcaPastoComContagens() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
 
     Pasto fundo, brejo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
-    brejo = semearPasto("Pasto Brejo", "Rio Sul", 120, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
+    brejo = semearPasto(repoPastos, "Pasto Brejo", "Rio Sul", 120, 1);
 
     Registro r;
     assert(joao.save(criarContagem("foto.jpg", 185), fundo.id(), 185, r));
 
-    assert(RepositorioPastos::instancia().temContagens(fundo.id()));
-    assert(!RepositorioPastos::instancia().temContagens(brejo.id()));
+    assert(repoPastos.temContagens(fundo.id()));
+    assert(!repoPastos.temContagens(brejo.id()));
 }
 
 /**
  * @brief Um salvamento recusado não marca o pasto como "com contagens".
  */
 static void testeRecusaNaoMarcaPasto() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
 
     Pasto fundo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
 
     Registro r;
     assert(!joao.save(criarContagem("foto.jpg", 10), fundo.id(), -5, r));
-    assert(!RepositorioPastos::instancia().temContagens(fundo.id()));
+    assert(!repoPastos.temContagens(fundo.id()));
 }
 
 /**
@@ -323,20 +322,21 @@ static void testeRecusaNaoMarcaPasto() {
  * como "com contagens"; o total igual à capacidade é aceito.
  */
 static void testeRegraTotalAteCapacidade() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
-    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
+    ServicoHistorico historicoGestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
     RegraTotalAteCapacidade regra;
     joao.add(regra);
 
     Pasto fundo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
 
     // acima da capacidade: recusa e nada fica salvo
     Registro recusado;
     assert(!joao.save(criarContagem("foto.jpg", 180), fundo.id(), 201, recusado));
     assert(recusado.id() == 0);
-    assert(!RepositorioPastos::instancia().temContagens(fundo.id()));
+    assert(!repoPastos.temContagens(fundo.id()));
     assert(historicoGestor.query(FiltroHistorico(Data(2000, 1, 1), Data(2999, 12, 31))).size() == 0);
 
     // igual a capacidade e abaixo dela: aceitos
@@ -345,7 +345,7 @@ static void testeRegraTotalAteCapacidade() {
     assert(joao.save(criarContagem("foto.jpg", 180), fundo.id(), 150, abaixo));
     assert(limite.id() == 1 && abaixo.id() == 2);   // a recusa nao gastou numero de registro
     assert(historicoGestor.query(FiltroHistorico(Data(2000, 1, 1), Data(2999, 12, 31))).size() == 2);
-    assert(RepositorioPastos::instancia().temContagens(fundo.id()));
+    assert(repoPastos.temContagens(fundo.id()));
 }
 
 /**
@@ -354,21 +354,22 @@ static void testeRegraTotalAteCapacidade() {
  *        ENTÃO a regra usa a capacidade do pasto contado: aceita no de 200 e recusa no de 120.
  */
 static void testeRegraUsaCapacidadeDoPastoContado() {
-    limpar();
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
     RegraTotalAteCapacidade regra;
     gestor.add(regra);
 
     Pasto fundo, brejo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
-    brejo = semearPasto("Pasto Brejo", "Rio Sul", 120, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
+    brejo = semearPasto(repoPastos, "Pasto Brejo", "Rio Sul", 120, 1);
 
     Registro r;
     assert(gestor.save(criarContagem("foto.jpg", 150), fundo.id(), 150, r));
     Registro r2;
     assert(!gestor.save(criarContagem("foto.jpg", 150), brejo.id(), 150, r2));
     assert(r2.id() == 0);
-    assert(!RepositorioPastos::instancia().temContagens(brejo.id()));
+    assert(!repoPastos.temContagens(brejo.id()));
 }
 
 /**
@@ -378,14 +379,15 @@ static void testeRegraUsaCapacidadeDoPastoContado() {
  * Também confere que a regra vale para Gestor e Administrador, não só para o Funcionário.
  */
 static void testeRegraValeSoParaQuemRegistrou() {
-    limpar();
-    ServicoHistorico comRegra(Sessao(Usuario(2, "Administrador", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
-    ServicoHistorico semRegra(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico comRegra(Sessao(Usuario(2, "Administrador", 1)), repoHistorico, repoPastos);
+    ServicoHistorico semRegra(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
     RegraTotalAteCapacidade regra;
     comRegra.add(regra);
 
     Pasto fundo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
 
     Registro r1, r2;
     assert(!comRegra.save(criarContagem("foto.jpg", 250), fundo.id(), 250, r1));
@@ -402,13 +404,14 @@ static void testeRegraValeSoParaQuemRegistrou() {
  * Em seguida, um salvamento recusado por outro motivo (pasto inexistente) não consulta a regra.
  */
 static void testeRegraRecebeOsDadosDoSalvamento() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
     RegraQueGuarda regra;
     joao.add(regra);
 
     Pasto fundo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
 
     Registro r;
     assert(joao.save(criarContagem("foto.jpg", 180), fundo.id(), 200, r));
@@ -429,10 +432,11 @@ static void testeRegraRecebeOsDadosDoSalvamento() {
  * query devolve lista vazia e errorRate devolve false sem alterar a taxa.
  */
 static void testeConsultaFuncionario() {
-    limpar();
-    semear(1, Data(2026, 10, 6), 5, 1, 185, 185);
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    semear(repoHistorico, 1, Data(2026, 10, 6), 5, 1, 185, 185);
 
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
     assert(joao.query(outubro()).size() == 0);
 
     double taxa = -1.0;
@@ -446,16 +450,17 @@ static void testeConsultaFuncionario() {
  * Confere que o primeiro e o último dia do período são incluídos, que dias fora do período e registros de outra fazenda não aparecem e que um período sem contagens devolve lista vazia.
  */
 static void testeConsultaFiltros() {
-    limpar();
-    semear(1, Data(2026, 10, 1), 5, 1, 185, 185);   // primeiro dia do periodo
-    semear(1, Data(2026, 10, 15), 6, 2, 180, 200);
-    semear(1, Data(2026, 10, 31), 5, 2, 100, 100);  // ultimo dia do periodo
-    semear(1, Data(2026, 11, 1), 5, 1, 50, 50);     // fora (depois)
-    semear(1, Data(2026, 9, 30), 5, 1, 10, 10);     // fora (antes)
-    semear(2, Data(2026, 10, 10), 9, 3, 1, 1);      // outra fazenda
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    semear(repoHistorico, 1, Data(2026, 10, 1), 5, 1, 185, 185);   // primeiro dia do periodo
+    semear(repoHistorico, 1, Data(2026, 10, 15), 6, 2, 180, 200);
+    semear(repoHistorico, 1, Data(2026, 10, 31), 5, 2, 100, 100);  // ultimo dia do periodo
+    semear(repoHistorico, 1, Data(2026, 11, 1), 5, 1, 50, 50);     // fora (depois)
+    semear(repoHistorico, 1, Data(2026, 9, 30), 5, 1, 10, 10);     // fora (antes)
+    semear(repoHistorico, 2, Data(2026, 10, 10), 9, 3, 1, 1);      // outra fazenda
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
-    ServicoHistorico outra(Sessao(Usuario(9, "Gestor", 2)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
+    ServicoHistorico outra(Sessao(Usuario(9, "Gestor", 2)), repoHistorico, repoPastos);
 
     // periodo (inclui o primeiro e o ultimo dia)
     assert(gestor.query(outubro()).size() == 3);
@@ -487,11 +492,12 @@ static void testeConsultaFiltros() {
  * @brief O Administrador consulta o histórico e o erro como o Gestor.
  */
 static void testeConsultaAdministrador() {
-    limpar();
-    semear(1, Data(2026, 10, 1), 5, 1, 185, 185);
-    semear(1, Data(2026, 10, 15), 6, 2, 180, 200);
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    semear(repoHistorico, 1, Data(2026, 10, 1), 5, 1, 185, 185);
+    semear(repoHistorico, 1, Data(2026, 10, 15), 6, 2, 180, 200);
 
-    ServicoHistorico admin(Sessao(Usuario(2, "Administrador", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico admin(Sessao(Usuario(2, "Administrador", 1)), repoHistorico, repoPastos);
     assert(admin.query(outubro()).size() == 2);
 
     double taxa = 0.0;
@@ -503,10 +509,11 @@ static void testeConsultaAdministrador() {
  * @brief Um papel desconhecido não consulta o histórico nem o erro.
  */
 static void testeConsultaPapelDesconhecido() {
-    limpar();
-    semear(1, Data(2026, 10, 1), 5, 1, 185, 185);
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    semear(repoHistorico, 1, Data(2026, 10, 1), 5, 1, 185, 185);
 
-    ServicoHistorico intruso(Sessao(Usuario(7, "Visitante", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico intruso(Sessao(Usuario(7, "Visitante", 1)), repoHistorico, repoPastos);
     assert(intruso.query(outubro()).size() == 0);
     double taxa = -1.0;
     assert(!intruso.errorRate(outubro(), taxa));
@@ -518,11 +525,12 @@ static void testeConsultaPapelDesconhecido() {
  * @brief Cenário 1 de 4.4: 185/185 e 180/200 resultam em erro de 5%.
  */
 static void testeErroCenarioPrincipal() {
-    limpar();
-    semear(1, Data(2026, 10, 6), 5, 1, 185, 185);
-    semear(1, Data(2026, 10, 20), 5, 1, 180, 200);
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    semear(repoHistorico, 1, Data(2026, 10, 6), 5, 1, 185, 185);
+    semear(repoHistorico, 1, Data(2026, 10, 20), 5, 1, 180, 200);
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
     assert(gestor.query(outubro()).size() == 2);
 
     double taxa = -1.0;
@@ -536,15 +544,16 @@ static void testeErroCenarioPrincipal() {
  * errorRate devolve false e a taxa informada não é alterada.
  */
 static void testeErroSemContagens() {
-    limpar();
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
 
     double taxa = -1.0;
     assert(!gestor.errorRate(outubro(), taxa));
     assert(quase(taxa, -1.0));  // 'taxa' nao foi alterada
 
     // contagens existem, mas em outro periodo
-    semear(1, Data(2026, 9, 1), 5, 1, 10, 10);
+    semear(repoHistorico, 1, Data(2026, 9, 1), 5, 1, 10, 10);
     assert(!gestor.errorRate(outubro(), taxa));
     assert(quase(taxa, -1.0));
 }
@@ -555,11 +564,12 @@ static void testeErroSemContagens() {
  * Calcular a mais ou a menos pesa igual: 220/200 e 180/200 dão 10% cada.
  */
 static void testeErroDiferencaAbsoluta() {
-    limpar();
-    semear(1, Data(2026, 10, 1), 5, 1, 220, 200);   // 10% a mais
-    semear(1, Data(2026, 10, 2), 5, 1, 180, 200);   // 10% a menos
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    semear(repoHistorico, 1, Data(2026, 10, 1), 5, 1, 220, 200);   // 10% a mais
+    semear(repoHistorico, 1, Data(2026, 10, 2), 5, 1, 180, 200);   // 10% a menos
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
     double taxa = 0.0;
     assert(gestor.errorRate(outubro(), taxa));
     assert(quase(taxa, 10.0));
@@ -571,19 +581,21 @@ static void testeErroDiferencaAbsoluta() {
  * Elas continuam aparecendo em query. Se só houver contagens assim, errorRate devolve false.
  */
 static void testeErroIgnoraConfirmadoZero() {
-    limpar();
-    semear(1, Data(2026, 10, 1), 5, 1, 3, 0);       // fora do calculo
-    semear(1, Data(2026, 10, 2), 5, 1, 180, 200);   // 10%
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    semear(repoHistorico, 1, Data(2026, 10, 1), 5, 1, 3, 0);       // fora do calculo
+    semear(repoHistorico, 1, Data(2026, 10, 2), 5, 1, 180, 200);   // 10%
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
     double taxa = 0.0;
     assert(gestor.errorRate(outubro(), taxa));
     assert(quase(taxa, 10.0));
     assert(gestor.query(outubro()).size() == 2);   // a lista continua mostrando as duas
 
     // so ha contagens com confirmado 0: nao ha o que medir
-    limpar();
-    semear(1, Data(2026, 10, 1), 5, 1, 0, 0);
+    repoPastos.limpar();
+    repoHistorico.limpar();
+    semear(repoHistorico, 1, Data(2026, 10, 1), 5, 1, 0, 0);
     double taxa2 = -1.0;
     assert(!gestor.errorRate(outubro(), taxa2));
     assert(quase(taxa2, -1.0));
@@ -593,12 +605,13 @@ static void testeErroIgnoraConfirmadoZero() {
  * @brief O erro usa o mesmo filtro da consulta e só a fazenda do usuário.
  */
 static void testeErroRespeitaFiltroEFazenda() {
-    limpar();
-    semear(1, Data(2026, 10, 1), 5, 1, 185, 185);   // 0%
-    semear(1, Data(2026, 10, 2), 6, 2, 180, 200);   // 10%
-    semear(2, Data(2026, 10, 3), 9, 3, 50, 100);    // 50%, outra fazenda
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    semear(repoHistorico, 1, Data(2026, 10, 1), 5, 1, 185, 185);   // 0%
+    semear(repoHistorico, 1, Data(2026, 10, 2), 6, 2, 180, 200);   // 10%
+    semear(repoHistorico, 2, Data(2026, 10, 3), 9, 3, 50, 100);    // 50%, outra fazenda
 
-    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    ServicoHistorico gestor(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
     double taxa = 0.0;
 
     assert(gestor.errorRate(outubro(), taxa));
@@ -619,12 +632,13 @@ static void testeErroRespeitaFiltroEFazenda() {
  * Termina conferindo que o pasto ficou marcado como "com contagens".
  */
 static void testeFluxoCompleto() {
-    limpar();
-    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
-    ServicoHistorico historico(Sessao(Usuario(1, "Gestor", 1)), RepositorioHistorico::instancia(), RepositorioPastos::instancia());
+    RepositorioPastos repoPastos;
+    RepositorioHistorico repoHistorico;
+    ServicoHistorico joao(Sessao(Usuario(5, "Funcionário", 1)), repoHistorico, repoPastos);
+    ServicoHistorico historico(Sessao(Usuario(1, "Gestor", 1)), repoHistorico, repoPastos);
 
     Pasto fundo;
-    fundo = semearPasto("Pasto Fundo", "Divisa Norte", 200, 1);
+    fundo = semearPasto(repoPastos, "Pasto Fundo", "Divisa Norte", 200, 1);
 
     Registro a, b;
     assert(joao.save(criarContagem("a.jpg", 185), fundo.id(), 185, a));
@@ -637,7 +651,7 @@ static void testeFluxoCompleto() {
     assert(historico.errorRate(tudo, taxa));
     assert(quase(taxa, 5.0));
 
-    assert(RepositorioPastos::instancia().temContagens(fundo.id()));
+    assert(repoPastos.temContagens(fundo.id()));
 }
 
 /**

@@ -167,7 +167,7 @@ help:
 	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico, mapeador-pasto, mapeador-registro,"
 	@echo "                     fabrica-repositorios"
 	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
-	@echo "                     controlador-historico, controlador-principal"
+	@echo "                     controlador-historico, controlador-principal, fabrica-gui"
 	@echo ""
 	@echo "Teste individual:"
 	@echo "  make compile-test-unit-<nome>         ex.: make compile-test-unit-pasto"
@@ -440,13 +440,22 @@ compile-test-unit-controlador-principal:
 run-test-unit-controlador-principal:
 	./bin/test_unit_controlador_principal
 
+# fabrica de GUI de console, com as views reais e servicos simulados no proprio teste
+compile-test-unit-fabrica-gui:
+	$(TEST_CXX) $(CORE_SRC) logicaNegocio/src/usuario/Usuario.cpp $(PASTO_SRC) $(CONTAGEM_SRC) $(HISTORICO_SRC) \
+		$(CONTROLADORES_SRC) $(VIEWS_SRC) $(FABRICA_GUI_SRC) \
+		test/unit/gui/test_unit_fabrica_gui.cpp -o bin/test_unit_fabrica_gui
+
+run-test-unit-fabrica-gui:
+	./bin/test_unit_fabrica_gui
+
 compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
                                  compile-test-unit-controlador-contagem compile-test-unit-controlador-historico \
-                                 compile-test-unit-controlador-principal
+                                 compile-test-unit-controlador-principal compile-test-unit-fabrica-gui
 
 run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
                              run-test-unit-controlador-contagem run-test-unit-controlador-historico \
-                             run-test-unit-controlador-principal
+                             run-test-unit-controlador-principal run-test-unit-fabrica-gui
 
 
 #  Todos os testes unitarios

@@ -5,6 +5,7 @@
 #ifndef IREPOSITORIO_PASTOS_H
 #define IREPOSITORIO_PASTOS_H
 
+
 #include <string>
 #include <vector>
 #include "pasto/DadosPasto.hpp"

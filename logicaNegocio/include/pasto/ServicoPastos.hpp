@@ -5,6 +5,8 @@
 #ifndef SERVICO_PASTOS_H
 #define SERVICO_PASTOS_H
 
+
+#include "core/Exportacao.hpp"
 #include <vector>
 #include "usuario/Sessao.hpp"
 #include "core/Regra.hpp"
@@ -42,7 +44,7 @@
  * @see IRepositorioPastos
  * @see Regra
  */
-class ServicoPastos : public IServicoPastos {
+class BOVICOUNT_LOGICA_API ServicoPastos : public IServicoPastos {
 private:
     Sessao sessao;                      ///< Quem está usando o sistema.
     IRepositorioPastos& repositorio;    ///< Repositório injetado; não é possuído pelo serviço.

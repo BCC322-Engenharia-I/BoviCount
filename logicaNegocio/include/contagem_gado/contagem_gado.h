@@ -9,6 +9,7 @@
 #ifndef CONTAGEM_GADO_CONTAGEM_H
 #define CONTAGEM_GADO_CONTAGEM_H
 
+
 #include "contagem/Contagem.hpp"
 #include "contagem/Imagem.hpp"
 

@@ -5,6 +5,8 @@
 #ifndef CONSOLE_IO_HPP
 #define CONSOLE_IO_HPP
 
+
+#include "core/Exportacao.hpp"
 #include <iostream>
 #include <string>
 
@@ -14,7 +16,7 @@
  * Os fluxos são injetados pelo construtor; por padrão são o teclado e a tela.
  * Se a entrada acabar durante uma leitura, o programa é encerrado.
  */
-class ConsoleIO {
+class BOVICOUNT_GUI_API ConsoleIO {
 public:
     /**
      * @brief Cria a entrada e saída sobre dois fluxos.

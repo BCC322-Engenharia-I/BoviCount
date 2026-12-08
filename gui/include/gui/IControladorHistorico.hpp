@@ -5,6 +5,7 @@
 #ifndef ICONTROLADOR_HISTORICO_HPP
 #define ICONTROLADOR_HISTORICO_HPP
 
+
 /**
  * @brief Contrato das ações de histórico disparadas pela interface com o usuário.
  *

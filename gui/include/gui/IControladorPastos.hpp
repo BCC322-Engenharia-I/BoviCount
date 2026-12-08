@@ -5,6 +5,7 @@
 #ifndef ICONTROLADOR_PASTOS_HPP
 #define ICONTROLADOR_PASTOS_HPP
 
+
 /**
  * @brief Contrato das ações de pastos disparadas pela interface com o usuário.
  *

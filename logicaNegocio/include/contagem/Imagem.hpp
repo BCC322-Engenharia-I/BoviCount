@@ -6,6 +6,8 @@
 #ifndef IMAGEM_HPP
 #define IMAGEM_HPP
 
+
+#include "core/Exportacao.hpp"
 #include <string>
 
 /**
@@ -21,7 +23,7 @@
  *
  * @see Contagem
  */
-class Imagem {
+class BOVICOUNT_LOGICA_API Imagem {
 public:
     /** @brief Cria uma imagem sem caminho (nenhuma foto). */
     Imagem();

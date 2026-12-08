@@ -5,6 +5,7 @@
 #ifndef IGERADOR_IMAGEM_HPP
 #define IGERADOR_IMAGEM_HPP
 
+
 #include <string>
 
 /**

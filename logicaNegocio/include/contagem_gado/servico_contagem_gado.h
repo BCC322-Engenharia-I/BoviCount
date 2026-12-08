@@ -6,6 +6,8 @@
 #ifndef CONTAGEM_GADO_SERVICOS_H
 #define CONTAGEM_GADO_SERVICOS_H
 
+
+#include "core/Exportacao.hpp"
 #include "usuario/Sessao.hpp"
 #include "contagem_gado/contagem_gado.h"
 #include "contagem_gado/IServicoContagem.hpp"
@@ -39,7 +41,7 @@ namespace contagem_gado {
  * bool ok = servico.countByImage(Imagem("pasto.jpg"), resultado);
  * @endcode
  */
-class ServicoContagem : public IServicoContagem {
+class BOVICOUNT_LOGICA_API ServicoContagem : public IServicoContagem {
 private:
     /** @brief Cópia da sessão que solicita a contagem. */
     Sessao sessao_;

@@ -5,6 +5,8 @@
 #ifndef CONTROLADOR_CONTAGEM_HPP
 #define CONTROLADOR_CONTAGEM_HPP
 
+
+#include "core/Exportacao.hpp"
 #include "contagem_gado/IMotorConfiguravel.hpp"
 #include "contagem_gado/IServicoContagem.hpp"
 #include "gui/EstadoContagem.hpp"
@@ -22,7 +24,7 @@
  * @see IViewContagem
  * @see EstadoContagem
  */
-class ControladorContagem : public IControladorContagem {
+class BOVICOUNT_GUI_API ControladorContagem : public IControladorContagem {
 public:
     /** @brief Construtor padrão proibido: o controlador precisa das dependências. */
     ControladorContagem() = delete;

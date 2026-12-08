@@ -5,6 +5,7 @@
 #ifndef ICONTROLADOR_CONTAGEM_HPP
 #define ICONTROLADOR_CONTAGEM_HPP
 
+
 /**
  * @brief Contrato das ações de contagem disparadas pela interface com o usuário.
  *

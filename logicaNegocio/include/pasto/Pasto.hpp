@@ -5,6 +5,8 @@
 #ifndef PASTO_H
 #define PASTO_H
 
+
+#include "core/Exportacao.hpp"
 #include <string>
 #include "pasto/DadosPasto.hpp"
 
@@ -17,7 +19,7 @@
  *
  * @see RepositorioPastos
  */
-class Pasto {
+class BOVICOUNT_LOGICA_API Pasto {
 private:
     friend class TestePasto; ///< Acesso do teste unitário (test_unit_pasto.cpp).
 

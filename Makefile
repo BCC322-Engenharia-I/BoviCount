@@ -42,7 +42,12 @@ QT_LIBS   := $(shell pkg-config --libs Qt6Widgets)
 
 # moc do Qt 6: fica em libexec (Linux: /usr/lib/qt6/libexec, MSYS2: share/qt6/bin).
 # Se nao for encontrado, informe o caminho: make MOC=/caminho/do/moc
-MOC ?= $(shell pkg-config --variable=libexecdir Qt6Core)/moc
+QT_LIBEXECDIR := $(shell pkg-config --variable=libexecdir Qt6Core)
+ifeq ($(QT_LIBEXECDIR),)
+    # versoes antigas do Qt6Core.pc nao definem libexecdir; este e o caminho do Debian/Ubuntu
+    QT_LIBEXECDIR := /usr/lib/qt6/libexec
+endif
+MOC ?= $(QT_LIBEXECDIR)/moc
 
 # --- core ---
 CORE_SRC = core/src/Data.cpp \
@@ -164,6 +169,7 @@ help:
 	@echo "  make run-test-<servico>"
 	@echo ""
 	@echo "Outros:"
+	@echo "  make print-moc                        mostra o caminho do moc do Qt (sobrescreva com MOC=...)"
 	@echo "  make docs                             gera a documentacao Doxygen em doc/"
 	@echo "  make clean                            apaga os executaveis, as bibliotecas e os objetos de bin/"
 
@@ -481,6 +487,10 @@ run-test-funcional:
 #  Todos os testes
 test-all: compile-test-unitarios compile-test-aceitacao compile-test-funcional \
           run-test-unitarios run-test-aceitacao run-test-funcional
+
+#  Caminho do moc em uso (o CI confere se ele existe antes de compilar)
+print-moc:
+	@echo $(MOC)
 
 #  Documentacao e limpeza
 docs:

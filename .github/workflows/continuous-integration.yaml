@@ -9,11 +9,17 @@ jobs:
         steps:
             - uses: actions/checkout@v3
 
-            # instala gcc, g++, make, pkg-config e o SQLite
+            # instala gcc, g++, make, pkg-config, o SQLite e o Qt 6 (Widgets e moc)
             - name: install c++ dependecies
               run: |
                 sudo apt-get update
-                sudo apt-get install -y build-essential pkg-config libsqlite3-dev
+                sudo apt-get install -y build-essential pkg-config libsqlite3-dev qt6-base-dev
+
+            # falha cedo se o Qt ou o moc nao forem encontrados
+            - name: confere o Qt
+              run: |
+                pkg-config --modversion Qt6Widgets
+                "$(make -s print-moc)" -v
 
             # compila as bibliotecas (.so) e a aplicacao
             - name: build
@@ -47,7 +53,7 @@ jobs:
         steps:
             - uses: actions/checkout@v3
 
-            # MSYS2 com MinGW-w64: g++, make, pkg-config e o SQLite
+            # MSYS2 com MinGW-w64: g++, make, pkg-config, o SQLite e o Qt 6 (Widgets e moc)
             - uses: msys2/setup-msys2@v2
               with:
                   msystem: MINGW64
@@ -57,6 +63,13 @@ jobs:
                       mingw-w64-x86_64-gcc
                       mingw-w64-x86_64-pkgconf
                       mingw-w64-x86_64-sqlite3
+                      mingw-w64-x86_64-qt6-base
+
+            # falha cedo se o Qt ou o moc nao forem encontrados
+            - name: confere o Qt
+              run: |
+                pkg-config --modversion Qt6Widgets
+                "$(make -s print-moc)" -v
 
             # gera logicaNegocio.dll, dataAccess.dll, gui.dll e app.exe em bin/
             - name: build

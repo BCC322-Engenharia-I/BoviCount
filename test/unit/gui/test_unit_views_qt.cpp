@@ -18,6 +18,7 @@
 #include <vector>
 #include <QApplication>
 #include <QComboBox>
+#include <QDateEdit>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QInputDialog>
@@ -29,6 +30,7 @@
 #include <QTableWidget>
 #include <QTimer>
 #include "gui/ViewContagemQt.hpp"
+#include "gui/ViewHistoricoQt.hpp"
 #include "gui/ViewMenuQt.hpp"
 #include "gui/ViewPastosQt.hpp"
 
@@ -160,9 +162,200 @@ static void preencherFormulario(const QString& objeto,
     });
 }
 
+/**
+ * @brief Executa uma chamada e informa se ela abriu algum diálogo modal (que é fechado).
+ * @param chamada O que executar.
+ * @return @c true se um diálogo modal foi aberto durante a chamada.
+ */
+static bool abriuModal(const std::function<void()>& chamada) {
+    bool abriu = false;
+    QTimer::singleShot(0, [&abriu]() {
+        if (QWidget* modal = QApplication::activeModalWidget()) {
+            abriu = true;
+            static_cast<QDialog*>(modal)->reject();
+        }
+    });
+    chamada();
+    QApplication::processEvents();  // sem diálogo, o temporizador dispara aqui e não acha nada
+    return abriu;
+}
+
+/**
+ * @brief Agenda a resposta a uma pergunta de sim ou não.
+ * @param sim @c true clica em Sim, @c false em Não.
+ */
+static void responderPergunta(bool sim) {
+    quandoAbrirModal([sim](QWidget* modal) {
+        QMessageBox* caixa = qobject_cast<QMessageBox*>(modal);
+        assert(caixa != nullptr);
+        assert(caixa->text() == QStringLiteral("Confirma o salvamento?"));
+        caixa->button(sim ? QMessageBox::Yes : QMessageBox::No)->click();
+    });
+}
+
+/**
+ * @brief Dois registros de apoio para a janela de registros.
+ * @return Coleção com os registros 9 e 10.
+ */
+static Colecao<Registro> doisRegistros() {
+    Colecao<Registro> registros;
+    registros.add(Registro(9, DataHora(Data(2026, 10, 6), 8, 30, 0), 5, 2, 3, 4, "foto.png"));
+    registros.add(Registro(10, DataHora(Data(2026, 12, 1), 14, 5, 9), 7, 5, 20, 21, "pasto5.jpg"));
+    return registros;
+}
+
 /** @brief Testes das views Qt. */
 class TesteViewsQt {
 public:
+    /** @brief Salvar: o formulário traz o total calculado e os pastos; depois pergunta a confirmação. */
+    static void historicoSalvar() {
+        QWidget pai;
+        ViewHistoricoQt view(&pai);
+        view.mostrarContagemCalculada(12);
+        view.mostrarPastos(doisPastos());
+
+        bool viuTotal = false;
+        int totalInicial = -1;
+        quandoAbrirModal([&viuTotal, &totalInicial](QWidget* dialogo) {
+            assert(dialogo->objectName() == QStringLiteral("dialogoSalvar"));
+            for (QLabel* rotulo : dialogo->findChildren<QLabel*>()) {
+                if (rotulo->text().contains(QStringLiteral("<b>12</b>"))) viuTotal = true;
+            }
+            QComboBox* pasto = dialogo->findChild<QComboBox*>(QStringLiteral("pasto"));
+            assert(pasto->count() == 2);
+            pasto->setCurrentIndex(1);  // [5] Varzea
+            QSpinBox* total = dialogo->findChild<QSpinBox*>(QStringLiteral("totalConfirmado"));
+            totalInicial = total->value();
+            total->setValue(11);
+            static_cast<QDialog*>(dialogo)->accept();
+        });
+        assert(view.lerIdPasto() == 5);
+        assert(viuTotal);
+        assert(totalInicial == 12);  // começa igual ao calculado
+        assert(view.lerTotalConfirmado() == 11);
+
+        responderPergunta(true);
+        assert(view.confirmarSalvamento());
+        responderPergunta(false);
+        assert(!view.confirmarSalvamento());
+    }
+
+    /** @brief Salvar sem pastos pede o número; cancelar o formulário cancela sem perguntar. */
+    static void historicoSalvarSemPastosECancelado() {
+        QWidget pai;
+        ViewHistoricoQt view(&pai);
+        view.mostrarContagemCalculada(3);
+        view.mostrarPastos(Colecao<Pasto>());
+
+        preencherFormulario(QStringLiteral("dialogoSalvar"), {}, {{QStringLiteral("idPasto"), 7}}, true);
+        assert(view.lerIdPasto() == 7);
+        assert(view.lerTotalConfirmado() == 3);
+
+        preencherFormulario(QStringLiteral("dialogoSalvar"), {}, {}, false);
+        assert(view.lerIdPasto() == 0);
+        assert(view.lerTotalConfirmado() == 0);
+        bool confirmou = true;
+        assert(!abriuModal([&view, &confirmou]() { confirmou = view.confirmarSalvamento(); }));
+        assert(!confirmou);  // o controlador então mostra o cancelamento
+
+        // o cancelamento vale só uma vez: a próxima confirmação pergunta
+        responderPergunta(true);
+        assert(view.confirmarSalvamento());
+    }
+
+    /** @brief O filtro devolve o período, o pasto e o funcionário escolhidos. */
+    static void historicoFiltro() {
+        QWidget pai;
+        ViewHistoricoQt view(&pai);
+        quandoAbrirModal([](QWidget* dialogo) {
+            assert(dialogo->objectName() == QStringLiteral("dialogoFiltro"));
+            dialogo->findChild<QDateEdit*>(QStringLiteral("inicio"))->setDate(QDate(2026, 1, 2));
+            dialogo->findChild<QDateEdit*>(QStringLiteral("fim"))->setDate(QDate(2026, 12, 31));
+            dialogo->findChild<QSpinBox*>(QStringLiteral("pastoFiltro"))->setValue(2);
+            static_cast<QDialog*>(dialogo)->accept();
+        });
+        const FiltroHistorico filtro = view.lerFiltro();
+        assert(filtro.start() == Data(2026, 1, 2));
+        assert(filtro.end() == Data(2026, 12, 31));
+        assert(filtro.pastureId() == 2);
+        assert(filtro.operatorId() == 0);  // "Todos"
+    }
+
+    /** @brief Os registros aparecem numa janela não modal; lista vazia mostra o aviso. */
+    static void historicoRegistros() {
+        QWidget pai;
+        ViewHistoricoQt view(&pai);
+        view.mostrarRegistros(doisRegistros());
+
+        QDialog* janela = pai.findChild<QDialog*>(QStringLiteral("janelaHistorico"));
+        QTableWidget* tabela = janela->findChild<QTableWidget*>(QStringLiteral("tabelaRegistros"));
+        assert(janela->isVisible() && !janela->isModal());
+        assert(tabela->rowCount() == 2);
+        assert(tabela->item(0, 0)->text() == QStringLiteral("9"));
+        assert(tabela->item(0, 1)->text() == QStringLiteral("06/10/2026 08:30:00"));
+        assert(tabela->item(1, 3)->text() == QStringLiteral("5"));
+        assert(tabela->item(1, 5)->text() == QStringLiteral("21"));
+        assert(tabela->item(1, 6)->text() == QStringLiteral("pasto5.jpg"));
+
+        view.mostrarRegistros(Colecao<Registro>());
+        assert(tabela->rowCount() == 0);
+        assert(janela->findChild<QLabel*>(QStringLiteral("semRegistros"))->isVisibleTo(janela));
+    }
+
+    /** @brief Com o filtro cancelado, o resultado seguinte não aparece (só uma vez). */
+    static void historicoFiltroCancelado() {
+        QWidget pai;
+        ViewHistoricoQt view(&pai);
+        QDialog* janela = pai.findChild<QDialog*>(QStringLiteral("janelaHistorico"));
+
+        preencherFormulario(QStringLiteral("dialogoFiltro"), {}, {}, false);
+        view.lerFiltro();
+        view.mostrarRegistros(doisRegistros());
+        assert(!janela->isVisible());
+
+        preencherFormulario(QStringLiteral("dialogoFiltro"), {}, {}, false);
+        view.lerFiltro();
+        assert(!abriuModal([&view]() { view.mostrarErro(5.0); }));
+        preencherFormulario(QStringLiteral("dialogoFiltro"), {}, {}, false);
+        view.lerFiltro();
+        assert(!abriuModal([&view]() { view.mostrarErroIndisponivel(); }));
+
+        view.mostrarRegistros(doisRegistros());  // sem filtro cancelado, aparece
+        assert(janela->isVisible());
+    }
+
+    /** @brief As mensagens do histórico; gravação aceita não abre caixa. */
+    static void historicoMensagens() {
+        QWidget pai;
+        ViewHistoricoQt view(&pai);
+        std::string texto;
+
+        lerMensagem(texto);
+        view.mostrarSemContagem();
+        assert(texto == "Nenhuma contagem para salvar. Conte uma foto primeiro.");
+
+        lerMensagem(texto);
+        view.mostrarCancelamento();
+        assert(texto == "Cancelado. Nada foi salvo.");
+
+        lerMensagem(texto);
+        view.mostrarResultado(false);
+        assert(texto.rfind("Recusado", 0) == 0);
+        assert(!abriuModal([&view]() { view.mostrarResultado(true); }));
+
+        lerMensagem(texto);
+        view.mostrarRegistroSalvo(Registro(9, DataHora(Data(2026, 10, 6), 8, 30, 0), 5, 2, 3, 4, "foto.png"));
+        assert(texto == "Registro 9 salvo: calculado 3, confirmado 4.");
+
+        lerMensagem(texto);
+        view.mostrarErro(5.5);
+        assert(texto == "Erro médio da contagem: 5.5%");
+
+        lerMensagem(texto);
+        view.mostrarErroIndisponivel();
+        assert(texto.rfind("Não foi possível calcular", 0) == 0);
+    }
+
     /** @brief A contagem pede foto e quantidade num formulário só; a quantidade não abre outro diálogo. */
     static void contagemFormulario() {
         QWidget pai;
@@ -450,6 +643,12 @@ int main() {
     TesteViewsQt::contagemFormulario();
     TesteViewsQt::contagemImagem();
     TesteViewsQt::contagemMensagens();
+    TesteViewsQt::historicoSalvar();
+    TesteViewsQt::historicoSalvarSemPastosECancelado();
+    TesteViewsQt::historicoFiltro();
+    TesteViewsQt::historicoRegistros();
+    TesteViewsQt::historicoFiltroCancelado();
+    TesteViewsQt::historicoMensagens();
     std::cout << "  test_unit_views_qt: OK" << std::endl;
     std::cout << "====================================" << std::endl;
     return 0;

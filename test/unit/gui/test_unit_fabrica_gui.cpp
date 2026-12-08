@@ -27,6 +27,7 @@
 #include "gui/FabricaGuiConsole.hpp"
 #include "gui/FabricaGuiQt.hpp"
 #include "gui/ViewContagemQt.hpp"
+#include "gui/ViewHistoricoQt.hpp"
 #include "gui/ViewMenuQt.hpp"
 #include "gui/ViewPastosQt.hpp"
 
@@ -260,6 +261,7 @@ public:
             assert(dynamic_cast<ViewMenuQt*>(&fabrica.viewMenu()) != nullptr);
             assert(dynamic_cast<ViewPastosQt*>(&fabrica.viewPastos()) != nullptr);
             assert(dynamic_cast<ViewContagemQt*>(&fabrica.viewContagem()) != nullptr);
+            assert(dynamic_cast<ViewHistoricoQt*>(&fabrica.viewHistorico()) != nullptr);
         }
         assert(QCoreApplication::instance() == nullptr);
 

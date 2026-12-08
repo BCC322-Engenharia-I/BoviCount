@@ -142,7 +142,8 @@ FABRICA_GUI_SRC = gui/src/ControladorSessao.cpp \
 QT_VIEWS_SRC = gui/src/JanelaMenuQt.cpp \
                gui/src/ViewMenuQt.cpp \
                gui/src/ViewPastosQt.cpp \
-               gui/src/ViewContagemQt.cpp
+               gui/src/ViewContagemQt.cpp \
+               gui/src/ViewHistoricoQt.cpp
 
 QT_GUI_SRC = gui/src/FabricaGuiQt.cpp \
              $(QT_VIEWS_SRC)

@@ -6,11 +6,9 @@
 
 #include <stdexcept>
 #include <QApplication>
-#include "gui/ConsoleIO.hpp"
 #include "gui/ViewContagemQt.hpp"
-#include "gui/ViewHistoricoConsole.hpp"
+#include "gui/ViewHistoricoQt.hpp"
 #include "gui/ViewMenuQt.hpp"
-#include "gui/ViewPastosConsole.hpp"
 #include "gui/ViewPastosQt.hpp"
 
 namespace {
@@ -35,21 +33,15 @@ std::unique_ptr<QApplication> garantirAplicacao() {
 
 } // namespace
 
-// O histórico ainda usa a view de console até a tela Qt ficar pronta
-// (e lista os pastos por uma view de pastos de console).
 // O menu vem primeiro: a janela dele é a principal, sobre a qual as outras telas abrem diálogos,
 // e é destruída por último.
 struct FabricaGuiQt::Views {
     ViewMenuQt menu;
     ViewPastosQt pastos;
     ViewContagemQt contagem;
-    ConsoleIO console;
-    ViewPastosConsole pastosConsole;
-    ViewHistoricoConsole historico;
+    ViewHistoricoQt historico;
 
-    Views()
-        : menu(), pastos(menu.janela()), contagem(menu.janela()), console(), pastosConsole(console),
-          historico(console, pastosConsole) {}
+    Views() : menu(), pastos(menu.janela()), contagem(menu.janela()), historico(menu.janela()) {}
 };
 
 FabricaGuiQt::FabricaGuiQt() : aplicacao(garantirAplicacao()), views(new Views()) {}

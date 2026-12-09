@@ -7,8 +7,9 @@
  * mostra na tela. Os cenarios seguem o "Projeto da API (Sprint 2)":
  * secoes 3 (execucoes), 4.1 a 4.4 (casos de uso) e 1.1 (indicadores).
  *
- * Como cada execucao e um processo novo, o estado (pastos e historico) comeca
- * vazio em todo teste.
+ * Cada cenario usa um banco SQLite temporario novo, indicado ao programa pela
+ * variavel de ambiente BOVICOUNT_DB: o estado (pastos e historico) comeca vazio
+ * em todo cenario, e as execucoes de um mesmo cenario compartilham o banco.
  *
  * Pre-requisito: bin/app compilado (`make compile`).
  * Compile com `make compile-test-funcional` e execute com `make run-test-funcional`.
@@ -49,14 +50,18 @@ namespace fs = std::filesystem;
     } while (0)
 
 /**
- * @brief Executa uma função de teste e imprime o nome dela seguido de OK quando termina sem
- *        falhar.
+ * @brief Executa uma função de teste com um banco temporário novo e imprime o nome dela
+ *        seguido de OK quando termina sem falhar.
+ *
+ * Apaga o banco temporário antes e depois do cenário.
  *
  * @param teste Nome da função de teste, sem parênteses.
  */
 #define RODAR(teste)                                                             \
     do {                                                                         \
+        prepararBancoNovo();                                                     \
         teste();                                                                 \
+        apagarBanco();                                                           \
         std::cout << "  " #teste ": OK" << std::endl;                            \
     } while (0)
 
@@ -113,6 +118,41 @@ static const Periodo ANO_2020 = {1, 1, 2020, 31, 12, 2020};
  */
 static fs::path pasta() {
     return fs::temp_directory_path() / "bovicount_test_funcional";
+}
+
+/**
+ * @brief Arquivo SQLite temporário usado pelo cenário em execução.
+ *
+ * @return Caminho do banco dentro da pasta temporária.
+ */
+static fs::path bancoTemporario() {
+    return pasta() / "bovicount_test.db";
+}
+
+/**
+ * @brief Apaga o banco temporário e os arquivos auxiliares que o SQLite possa ter deixado.
+ */
+static void apagarBanco() {
+    std::error_code erro;
+    const std::string banco = bancoTemporario().string();
+    fs::remove(banco, erro);
+    fs::remove(banco + "-journal", erro);
+    fs::remove(banco + "-wal", erro);
+    fs::remove(banco + "-shm", erro);
+}
+
+/**
+ * @brief Começa um cenário com um banco vazio: apaga o banco temporário e define
+ *        BOVICOUNT_DB neste processo, para o bin/app (processo filho) herdar a variável.
+ */
+static void prepararBancoNovo() {
+    apagarBanco();
+    const std::string banco = bancoTemporario().string();
+#ifdef _WIN32
+    _putenv_s("BOVICOUNT_DB", banco.c_str());
+#else
+    setenv("BOVICOUNT_DB", banco.c_str(), 1);
+#endif
 }
 
 /**

@@ -10,7 +10,7 @@ jobs:
             - uses: actions/checkout@v3
 
             # instala gcc, g++, make, pkg-config, o SQLite e o Qt 6 (Widgets e moc)
-            - name: install c++ dependecies
+            - name: instala dependencias c++
               run: |
                 sudo apt-get update
                 sudo apt-get install -y build-essential pkg-config libsqlite3-dev qt6-base-dev
@@ -22,7 +22,7 @@ jobs:
                 "$(make -s print-moc)" -v
 
             # compila as bibliotecas (.so), a aplicacao e a aplicacao exemplo Fazenda X
-            - name: build
+            - name: builda a aplicacao
               run: make compile
 
             # a Fazenda X liga nas mesmas bibliotecas, sem recompila-las
@@ -38,19 +38,19 @@ jobs:
                 make run-gui-qt-demo-fumaca
 
             # compila e roda o teste funcional
-            - name: test funcional
+            - name: teste funcional
               run: |
                 make compile-test-funcional
                 make run-test-funcional
 
             # compila e roda os testes de aceitacao por servico
-            - name: test aceitacao
+            - name: testes de aceitacao
               run: |
                 make compile-test-aceitacao
                 make run-test-aceitacao
 
             # compila e roda todos os testes unitarios
-            - name: test unitarios
+            - name: testes unitarios
               run: |
                 make compile-test-unitarios
                 make run-test-unitarios
@@ -84,7 +84,7 @@ jobs:
                 "$(make -s print-moc)" -v
 
             # gera logicaNegocio.dll, dataAccess.dll, gui.dll, app.exe e fazendaX.exe em bin/
-            - name: build
+            - name: builda a aplicacao
               run: make compile
 
             # a Fazenda X liga nas mesmas DLLs, sem recompila-las
@@ -100,19 +100,19 @@ jobs:
                 make run-gui-qt-demo-fumaca
 
             # compila e roda o teste funcional
-            - name: test funcional
+            - name: teste funcional
               run: |
                 make compile-test-funcional
                 make run-test-funcional
 
             # compila e roda os testes de aceitacao por servico
-            - name: test aceitacao
+            - name: testes de aceitacao
               run: |
                 make compile-test-aceitacao
                 make run-test-aceitacao
 
             # compila e roda todos os testes unitarios
-            - name: test unitarios
+            - name: testes unitarios
               run: |
                 make compile-test-unitarios
                 make run-test-unitarios

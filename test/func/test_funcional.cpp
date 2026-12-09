@@ -1438,10 +1438,38 @@ static void teste_indicador_contagem_registrada_por_completo() {
 }
 
 // =====================================================================
+// Persistencia (banco SQLite indicado por BOVICOUNT_DB)
+// =====================================================================
 
 /**
- * @brief Executa todos os testes funcionais, agrupados por requisito (RF-00 a RF-07, fluxo e
- *        indicadores).
+ * @brief DADO um banco temporário vazio, QUANDO um gerente cadastra um pasto e sai do app, e o
+ *        app é aberto de novo com o mesmo banco, ENTÃO a consulta de pastos mostra o pasto
+ *        cadastrado.
+ *
+ * As duas execuções são processos diferentes que compartilham só o arquivo do banco, então o
+ * pasto só aparece na segunda se tiver sido gravado em disco. Confere também que o pasto
+ * continua sendo o único e que mantém o id 1.
+ */
+static void teste_persistencia_pasto_entre_execucoes() {
+    Roteiro primeira;
+    primeira.login(GESTOR, 1, 1).cadastrarPasto("Pasto Fundo", "Divisa Norte", 200);
+    const std::string s1 = primeira.executar();
+    EXIGE(s1, resultados(s1) == Resp({true}));
+
+    Roteiro segunda;
+    segunda.login(GESTOR, 1, 1).consultarPastos();
+    const std::string s2 = segunda.executar();
+
+    const std::string lista = aposPrompt(s2, PROMPT_BUSCA);
+    EXIGE(s2, contem(lista, "[1] Pasto Fundo | Divisa Norte | capacidade 200"));
+    EXIGE(s2, ocorrencias(lista, " | capacidade ") == 1);
+}
+
+// =====================================================================
+
+/**
+ * @brief Executa todos os testes funcionais, agrupados por requisito (RF-00 a RF-07, fluxo,
+ *        indicadores e persistência).
  *
  * Cria a pasta temporária no início e a remove no fim. Pré-requisito: bin/app compilado com
  * `make compile`. Qualquer falha encerra o programa com erro.
@@ -1518,6 +1546,9 @@ int main() {
     RODAR(teste_fluxo_completo);
     RODAR(teste_indicador_pastos_cadastrados_corretamente);
     RODAR(teste_indicador_contagem_registrada_por_completo);
+
+    std::cout << "\n[Persistencia]" << std::endl;
+    RODAR(teste_persistencia_pasto_entre_execucoes);
 
     fs::remove_all(pasta(), erro);
     std::cout << "  test_funcional: OK" << std::endl;

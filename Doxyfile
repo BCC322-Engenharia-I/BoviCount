@@ -193,7 +193,7 @@ STRIP_FROM_PATH        = core app dataAccess logicaNegocio gui test
 # specify the list of include paths that are normally passed to the compiler
 # using the -I flag.
 
-STRIP_FROM_INC_PATH    = core/include dataAccess/include logicaNegocio/include gui/include
+STRIP_FROM_INC_PATH    = core/include dataAccess/include logicaNegocio/include gui/include app/include exemplos/fazendaX/include
 
 # If the SHORT_NAMES tag is set to YES, doxygen will generate much shorter (but
 # less readable) file names. This can be useful is your file systems doesn't
@@ -943,7 +943,7 @@ WARN_LOGFILE           =
 # spaces. See also FILE_PATTERNS and EXTENSION_MAPPING
 # Note: If this tag is empty the current directory is searched.
 
-INPUT                  = core app dataAccess logicaNegocio gui test
+INPUT                  = core app dataAccess logicaNegocio gui exemplos test
 
 # This tag can be used to specify the character encoding of the source files
 # that doxygen parses. Internally doxygen uses the UTF-8 encoding. Doxygen uses
@@ -2412,7 +2412,7 @@ SEARCH_INCLUDES        = YES
 # RECURSIVE has no effect here.
 # This tag requires that the tag SEARCH_INCLUDES is set to YES.
 
-INCLUDE_PATH           = core/include dataAccess/include logicaNegocio/include gui/include
+INCLUDE_PATH           = core/include dataAccess/include logicaNegocio/include gui/include app/include exemplos/fazendaX/include
 
 # You can use the INCLUDE_FILE_PATTERNS tag to specify one or more wildcard
 # patterns (like *.h and *.hpp) to filter out the header-files in the

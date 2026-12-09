@@ -21,9 +21,15 @@ jobs:
                 pkg-config --modversion Qt6Widgets
                 "$(make -s print-moc)" -v
 
-            # compila as bibliotecas (.so) e a aplicacao
+            # compila as bibliotecas (.so), a aplicacao e a aplicacao exemplo Fazenda X
             - name: build
               run: make compile
+
+            # a Fazenda X liga nas mesmas bibliotecas, sem recompila-las
+            - name: confere a Fazenda X
+              run: |
+                make compile-fazendax
+                ls bin/app bin/fazendaX bin/logicaNegocio.so bin/dataAccess.so bin/gui.so
 
             # abre as telas Qt pelo teste manual e as percorre sozinho, sem tela
             - name: gui qt (sem tela)
@@ -77,13 +83,15 @@ jobs:
                 pkg-config --modversion Qt6Widgets
                 "$(make -s print-moc)" -v
 
-            # gera logicaNegocio.dll, dataAccess.dll, gui.dll e app.exe em bin/
+            # gera logicaNegocio.dll, dataAccess.dll, gui.dll, app.exe e fazendaX.exe em bin/
             - name: build
               run: make compile
 
-            - name: confere as bibliotecas e o executavel
+            # a Fazenda X liga nas mesmas DLLs, sem recompila-las
+            - name: confere as bibliotecas e os executaveis
               run: |
-                ls bin/logicaNegocio.dll bin/dataAccess.dll bin/gui.dll bin/app.exe
+                make compile-fazendax
+                ls bin/logicaNegocio.dll bin/dataAccess.dll bin/gui.dll bin/app.exe bin/fazendaX.exe
 
             # abre as telas Qt pelo teste manual e as percorre sozinho, sem tela
             - name: gui qt (sem tela)

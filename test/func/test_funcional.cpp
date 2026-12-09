@@ -11,12 +11,14 @@
  * variavel de ambiente BOVICOUNT_DB: o estado (pastos e historico) comeca vazio
  * em todo cenario, e as execucoes de um mesmo cenario compartilham o banco.
  *
- * Pre-requisito: bin/app compilado (`make compile`).
+ * Os cenarios da aplicacao exemplo Fazenda X executam bin/fazendaX --console do mesmo
+ * jeito, para mostrar uma regra propria da fazenda (ServicoPastos::add) recusando pela
+ * interface um cadastro que o bin/app aceita, com as mesmas bibliotecas.
+ *
+ * Pre-requisito: bin/app e bin/fazendaX compilados (`make compile`).
  * Compile com `make compile-test-funcional` e execute com `make run-test-funcional`.
  *
  * Nao alcancaveis pela interface (cobertos apenas nos testes unitarios):
- *  - Regra propria da fazenda no cadastro de pastos (ServicoPastos::add); a regra de
- *    salvamento (ServicoHistorico::add) e registrada pelo main e testada aqui;
  *  - Cenario 4 de 4.3 (queda de conexao durante o salvamento).
  */
 #include <cstdint>
@@ -304,8 +306,8 @@ static double tempoDeAnalise(const std::string& s) {
  * @brief Monta e executa a sequência de respostas que o usuário digitaria no menu do programa.
  *
  * Cada método corresponde a uma opção do menu e devolve o próprio Roteiro, para encadear as
- * chamadas. O método executar() roda o bin/app --console com essa entrada e devolve tudo o que ele
- * mostrou.
+ * chamadas. O método executar() roda o bin/app --console (ou outro programa de bin/, como a
+ * Fazenda X) com essa entrada e devolve tudo o que ele mostrou.
  */
 class Roteiro {
 private:
@@ -473,9 +475,11 @@ public:
      * Sempre acrescenta a opção 0 no fim, para encerrar o programa. Falha o teste se o programa não
      * terminar normalmente: isso indica que o roteiro saiu de sincronia com o menu.
      *
+     * @param nome Programa de bin/ a executar com @c --console: @c "app" (padrão) ou
+     *             @c "fazendaX".
      * @return Saída completa do programa.
      */
-    std::string executar() {
+    std::string executar(const std::string& nome = "app") {
         linhas.push_back("0");  // sempre encerra o programa no fim
 
         const fs::path entrada = pasta() / "entrada.txt";
@@ -484,11 +488,11 @@ public:
             std::ofstream out(entrada);
             for (std::size_t i = 0; i < linhas.size(); ++i) out << linhas[i] << "\n";
         }
-        // o std::system do Windows usa o cmd.exe, que nao entende "./bin/app"
+        // o std::system do Windows usa o cmd.exe, que nao entende "./bin/<nome>"
 #ifdef _WIN32
-        const std::string programa = "bin\\app.exe --console";
+        const std::string programa = "bin\\" + nome + ".exe --console";
 #else
-        const std::string programa = "./bin/app --console";
+        const std::string programa = "./bin/" + nome + " --console";
 #endif
         const std::string comando =
             programa + " < \"" + entrada.string() + "\" > \"" + saida.string() + "\" 2>&1";
@@ -1466,12 +1470,68 @@ static void teste_persistencia_pasto_entre_execucoes() {
 }
 
 // =====================================================================
+// Aplicacao exemplo Fazenda X (bin/fazendaX: mesmas bibliotecas, regras proprias)
+// =====================================================================
+
+/**
+ * @brief Roteiro dos cenários da Fazenda X: o Gestor tenta cadastrar o Pasto Grande
+ *        (capacidade 600) e o Pasto Limite (capacidade 500) e depois consulta os pastos.
+ *
+ * @return Roteiro pronto para executar.
+ */
+static Roteiro cadastroDePastosGrandes() {
+    Roteiro r;
+    r.login(GESTOR, 1, 1)
+     .cadastrarPasto("Pasto Grande", "Norte", 600)
+     .cadastrarPasto("Pasto Limite", "Sul", 500)
+     .consultarPastos();
+    return r;
+}
+
+/**
+ * @brief DADO a Fazenda X com a sua regra de pasto (capacidade de no máximo 500 animais),
+ *        QUANDO o gerente tenta cadastrar um pasto de capacidade 600, ENTÃO a mensagem de
+ *        recusa aparece e o pasto não é cadastrado.
+ *
+ * O pasto com capacidade igual ao limite (500) é aceito, então a recusa vem da regra da
+ * Fazenda X, e não de outra validação do cadastro.
+ */
+static void teste_fazendax_regra_de_pasto_recusa_capacidade_acima_de_500() {
+    Roteiro r = cadastroDePastosGrandes();
+    const std::string s = r.executar("fazendaX");
+
+    EXIGE(s, resultados(s) == Resp({false, true}));
+    EXIGE(s, contem(s, ">> RECUSADO:"));
+    const std::string lista = aposPrompt(s, PROMPT_BUSCA);
+    EXIGE(s, !contem(lista, "Pasto Grande"));
+    EXIGE(s, contem(lista, "Pasto Limite | Sul | capacidade 500"));
+    EXIGE(s, ocorrencias(lista, " | capacidade ") == 1);
+}
+
+/**
+ * @brief DADO o app sem a regra de pasto da Fazenda X, QUANDO o gerente faz o mesmo
+ *        cadastro (capacidade 600), ENTÃO o pasto é aceito e aparece na consulta.
+ *
+ * O app e a Fazenda X ligam nas mesmas bibliotecas: a diferença de comportamento vem só
+ * das regras registradas pela composição de cada um, sem mudar as DLLs.
+ */
+static void teste_fazendax_app_aceita_o_mesmo_cadastro() {
+    Roteiro r = cadastroDePastosGrandes();
+    const std::string s = r.executar("app");
+
+    EXIGE(s, resultados(s) == Resp({true, true}));
+    const std::string lista = aposPrompt(s, PROMPT_BUSCA);
+    EXIGE(s, contem(lista, "[1] Pasto Grande | Norte | capacidade 600"));
+    EXIGE(s, contem(lista, "Pasto Limite | Sul | capacidade 500"));
+}
+
+// =====================================================================
 
 /**
  * @brief Executa todos os testes funcionais, agrupados por requisito (RF-00 a RF-07, fluxo,
- *        indicadores e persistência).
+ *        indicadores, persistência e Fazenda X).
  *
- * Cria a pasta temporária no início e a remove no fim. Pré-requisito: bin/app compilado com
+ * Cria a pasta temporária no início e a remove no fim. Pré-requisito: bin/app e bin/fazendaX compilados com
  * `make compile`. Qualquer falha encerra o programa com erro.
  *
  * @return 0 se todos os testes passarem.
@@ -1549,6 +1609,10 @@ int main() {
 
     std::cout << "\n[Persistencia]" << std::endl;
     RODAR(teste_persistencia_pasto_entre_execucoes);
+
+    std::cout << "\n[Fazenda X]" << std::endl;
+    RODAR(teste_fazendax_regra_de_pasto_recusa_capacidade_acima_de_500);
+    RODAR(teste_fazendax_app_aceita_o_mesmo_cadastro);
 
     fs::remove_all(pasta(), erro);
     std::cout << "  test_funcional: OK" << std::endl;

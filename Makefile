@@ -157,13 +157,28 @@ GUI_SRC = $(CONTROLADORES_SRC) \
 APP_SRC = app/src/main.cpp \
           app/src/MotorSimulado.cpp
 
+# --- aplicacao exemplo "Fazenda X" (exemplos/fazendaX) ---
+# Liga nas mesmas bibliotecas do app, sem recompila-las: so os fontes abaixo sao compilados.
+FAZENDAX_INCLUDES = -Iexemplos/fazendaX/include
+
+FAZENDAX_SRC = exemplos/fazendaX/src/main_fazendaX.cpp \
+               exemplos/fazendaX/src/RegraCapacidadeMaximaPasto.cpp \
+               exemplos/fazendaX/src/RegraContagemComAnimais.cpp \
+               exemplos/fazendaX/src/RegraPeriodoMaximoConsulta.cpp \
+               app/src/MotorSimulado.cpp
+
 
 #  Ajuda
 help:
 	@echo "Aplicacao:"
-	@echo "  make compile                          compila as bibliotecas (bin/*.dll ou bin/*.so) e a aplicacao (bin/app)"
+	@echo "  make compile                          compila as bibliotecas (bin/*.dll ou bin/*.so), a aplicacao (bin/app)"
+	@echo "                                        e a aplicacao exemplo Fazenda X (bin/fazendaX)"
 	@echo "  make componentes                      compila so as bibliotecas logicaNegocio, dataAccess e gui"
-	@echo "  make run                              executa a aplicacao"
+	@echo "  make run                              executa a aplicacao com as janelas Qt"
+	@echo "  make run-console                      executa a aplicacao com o menu no terminal (--console)"
+	@echo "  make compile-fazendax                 compila so a Fazenda X, ligada as bibliotecas ja geradas"
+	@echo "  make run-fazendax                     executa a Fazenda X com as janelas Qt"
+	@echo "  make run-fazendax-console             executa a Fazenda X com o menu no terminal (--console)"
 	@echo "  make compile-gui-qt-demo              compila o teste manual das telas Qt (bin/gui_qt_demo)"
 	@echo "  make run-gui-qt-demo                  abre as telas Qt (entre na fazenda 1 para ver os pastos de exemplo)"
 	@echo "  make run-gui-qt-demo-fumaca           percorre as telas Qt sozinho, sem tela (QT_QPA_PLATFORM=offscreen)"
@@ -200,13 +215,24 @@ help:
 
 #  Aplicacao
 
-compile: componentes bin/app$(EXE)
+compile: componentes bin/app$(EXE) bin/fazendaX$(EXE)
 
 # bin/logicaNegocio, bin/dataAccess e bin/gui (.dll no Windows, .so no Linux)
 componentes: bin/logicaNegocio$(DLL) bin/dataAccess$(DLL) bin/gui$(DLL)
 
 run:
 	./bin/app
+
+run-console:
+	./bin/app --console
+
+compile-fazendax: bin/fazendaX$(EXE)
+
+run-fazendax:
+	./bin/fazendaX
+
+run-fazendax-console:
+	./bin/fazendaX --console
 
 # Objetos por componente. Cada componente e compilado com o seu proprio -DBOVICOUNT_<X>_EXPORTS,
 # entao o mesmo fonte nunca e compartilhado entre dois componentes. O core faz parte da logicaNegocio.
@@ -216,6 +242,7 @@ LOGICA_OBJ = $(patsubst %.cpp,$(OBJ)/logicaNegocio/%.o,$(CORE_SRC) $(LOGICA_NEGO
 DATA_OBJ   = $(patsubst %.cpp,$(OBJ)/dataAccess/%.o,$(DATA_ACCESS_SRC))
 GUI_OBJ    = $(patsubst %.cpp,$(OBJ)/gui/%.o,$(GUI_SRC) $(GUI_MOC_SRC))
 APP_OBJ    = $(patsubst %.cpp,$(OBJ)/app/%.o,$(APP_SRC))
+FAZENDAX_OBJ = $(patsubst %.cpp,$(OBJ)/fazendaX/%.o,$(FAZENDAX_SRC))
 
 $(OBJ)/logicaNegocio/%.o: %.cpp
 	@mkdir -p $(dir $@)
@@ -240,6 +267,10 @@ $(OBJ)/app/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXX_STD) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
 
+$(OBJ)/fazendaX/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXX_STD) $(INCLUDES) $(FAZENDAX_INCLUDES) $(DEPFLAGS) -c $< -o $@
+
 # Bibliotecas. dataAccess e gui dependem so da logicaNegocio; o app depende das tres.
 bin/logicaNegocio$(DLL): $(LOGICA_OBJ)
 	$(CXX) $(call LINK_DLL,logicaNegocio) $(LINK_RPATH) $^ -o $@
@@ -253,7 +284,11 @@ bin/gui$(DLL): $(GUI_OBJ) bin/logicaNegocio$(DLL)
 bin/app$(EXE): $(APP_OBJ) bin/logicaNegocio$(DLL) bin/dataAccess$(DLL) bin/gui$(DLL)
 	$(CXX) $(APP_OBJ) $(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(LINK_RPATH) -o $@
 
--include $(LOGICA_OBJ:.o=.d) $(DATA_OBJ:.o=.d) $(GUI_OBJ:.o=.d) $(APP_OBJ:.o=.d)
+# Fazenda X: compila so os proprios fontes e liga nas bibliotecas ja geradas, como o app
+bin/fazendaX$(EXE): $(FAZENDAX_OBJ) bin/logicaNegocio$(DLL) bin/dataAccess$(DLL) bin/gui$(DLL)
+	$(CXX) $(FAZENDAX_OBJ) $(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(LINK_RPATH) -o $@
+
+-include $(LOGICA_OBJ:.o=.d) $(DATA_OBJ:.o=.d) $(GUI_OBJ:.o=.d) $(APP_OBJ:.o=.d) $(FAZENDAX_OBJ:.o=.d)
 
 
 #  Teste manual das telas Qt: liga nas mesmas bibliotecas do app e monta tudo pelas funcoes de entrada
@@ -561,4 +596,4 @@ docs:
 
 clean:
 	rm -rf bin/obj bin/moc
-	rm -f bin/app bin/app.exe bin/gui_qt_demo bin/gui_qt_demo.exe bin/test_* bin/*.dll bin/*.dll.a bin/*.so
+	rm -f bin/app bin/app.exe bin/fazendaX bin/fazendaX.exe bin/gui_qt_demo bin/gui_qt_demo.exe bin/test_* bin/*.dll bin/*.dll.a bin/*.so

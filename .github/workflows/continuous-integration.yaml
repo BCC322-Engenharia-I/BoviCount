@@ -10,7 +10,7 @@ jobs:
             - uses: actions/checkout@v3
 
             # instala gcc, g++, make, pkg-config, o SQLite e o Qt 6 (Widgets e moc)
-            - name: install c++ dependecies
+            - name: instala dependencias c++
               run: |
                 sudo apt-get update
                 sudo apt-get install -y build-essential pkg-config libsqlite3-dev qt6-base-dev
@@ -21,9 +21,15 @@ jobs:
                 pkg-config --modversion Qt6Widgets
                 "$(make -s print-moc)" -v
 
-            # compila as bibliotecas (.so) e a aplicacao
-            - name: build
+            # compila as bibliotecas (.so), a aplicacao e a aplicacao exemplo Fazenda X
+            - name: builda a aplicacao
               run: make compile
+
+            # a Fazenda X liga nas mesmas bibliotecas, sem recompila-las
+            - name: confere a Fazenda X
+              run: |
+                make compile-fazendax
+                ls bin/app bin/fazendaX bin/logicaNegocio.so bin/dataAccess.so bin/gui.so
 
             # abre as telas Qt pelo teste manual e as percorre sozinho, sem tela
             - name: gui qt (sem tela)
@@ -32,19 +38,19 @@ jobs:
                 make run-gui-qt-demo-fumaca
 
             # compila e roda o teste funcional
-            - name: test funcional
+            - name: teste funcional
               run: |
                 make compile-test-funcional
                 make run-test-funcional
 
             # compila e roda os testes de aceitacao por servico
-            - name: test aceitacao
+            - name: testes de aceitacao
               run: |
                 make compile-test-aceitacao
                 make run-test-aceitacao
 
             # compila e roda todos os testes unitarios
-            - name: test unitarios
+            - name: testes unitarios
               run: |
                 make compile-test-unitarios
                 make run-test-unitarios
@@ -77,13 +83,15 @@ jobs:
                 pkg-config --modversion Qt6Widgets
                 "$(make -s print-moc)" -v
 
-            # gera logicaNegocio.dll, dataAccess.dll, gui.dll e app.exe em bin/
-            - name: build
+            # gera logicaNegocio.dll, dataAccess.dll, gui.dll, app.exe e fazendaX.exe em bin/
+            - name: builda a aplicacao
               run: make compile
 
-            - name: confere as bibliotecas e o executavel
+            # a Fazenda X liga nas mesmas DLLs, sem recompila-las
+            - name: confere as bibliotecas e os executaveis
               run: |
-                ls bin/logicaNegocio.dll bin/dataAccess.dll bin/gui.dll bin/app.exe
+                make compile-fazendax
+                ls bin/logicaNegocio.dll bin/dataAccess.dll bin/gui.dll bin/app.exe bin/fazendaX.exe
 
             # abre as telas Qt pelo teste manual e as percorre sozinho, sem tela
             - name: gui qt (sem tela)
@@ -92,19 +100,19 @@ jobs:
                 make run-gui-qt-demo-fumaca
 
             # compila e roda o teste funcional
-            - name: test funcional
+            - name: teste funcional
               run: |
                 make compile-test-funcional
                 make run-test-funcional
 
             # compila e roda os testes de aceitacao por servico
-            - name: test aceitacao
+            - name: testes de aceitacao
               run: |
                 make compile-test-aceitacao
                 make run-test-aceitacao
 
             # compila e roda todos os testes unitarios
-            - name: test unitarios
+            - name: testes unitarios
               run: |
                 make compile-test-unitarios
                 make run-test-unitarios

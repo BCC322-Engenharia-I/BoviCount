@@ -2,20 +2,23 @@
  * @file test_funcional.cpp
  * @brief Testes funcionais (caixa-preta) do BoviCount.
  *
- * Cada teste executa o programa real (bin/app) alimentando o menu interativo
+ * Cada teste executa o programa real (bin/app --console) alimentando o menu interativo
  * pela entrada padrao, como um usuario faria, e confere o que o sistema
  * mostra na tela. Os cenarios seguem o "Projeto da API (Sprint 2)":
  * secoes 3 (execucoes), 4.1 a 4.4 (casos de uso) e 1.1 (indicadores).
  *
- * Como cada execucao e um processo novo, o estado (pastos e historico) comeca
- * vazio em todo teste.
+ * Cada cenario usa um banco SQLite temporario novo, indicado ao programa pela
+ * variavel de ambiente BOVICOUNT_DB: o estado (pastos e historico) comeca vazio
+ * em todo cenario, e as execucoes de um mesmo cenario compartilham o banco.
  *
- * Pre-requisito: bin/app compilado (`make compile`).
+ * Os cenarios da aplicacao exemplo Fazenda X executam bin/fazendaX --console do mesmo
+ * jeito, para mostrar uma regra propria da fazenda (ServicoPastos::add) recusando pela
+ * interface um cadastro que o bin/app aceita, com as mesmas bibliotecas.
+ *
+ * Pre-requisito: bin/app e bin/fazendaX compilados (`make compile`).
  * Compile com `make compile-test-funcional` e execute com `make run-test-funcional`.
  *
  * Nao alcancaveis pela interface (cobertos apenas nos testes unitarios):
- *  - Regra propria da fazenda no cadastro de pastos (ServicoPastos::add); a regra de
- *    salvamento (ServicoHistorico::add) e registrada pelo main e testada aqui;
  *  - Cenario 4 de 4.3 (queda de conexao durante o salvamento).
  */
 #include <cstdint>
@@ -49,14 +52,18 @@ namespace fs = std::filesystem;
     } while (0)
 
 /**
- * @brief Executa uma função de teste e imprime o nome dela seguido de OK quando termina sem
- *        falhar.
+ * @brief Executa uma função de teste com um banco temporário novo e imprime o nome dela
+ *        seguido de OK quando termina sem falhar.
+ *
+ * Apaga o banco temporário antes e depois do cenário.
  *
  * @param teste Nome da função de teste, sem parênteses.
  */
 #define RODAR(teste)                                                             \
     do {                                                                         \
+        prepararBancoNovo();                                                     \
         teste();                                                                 \
+        apagarBanco();                                                           \
         std::cout << "  " #teste ": OK" << std::endl;                            \
     } while (0)
 
@@ -113,6 +120,41 @@ static const Periodo ANO_2020 = {1, 1, 2020, 31, 12, 2020};
  */
 static fs::path pasta() {
     return fs::temp_directory_path() / "bovicount_test_funcional";
+}
+
+/**
+ * @brief Arquivo SQLite temporário usado pelo cenário em execução.
+ *
+ * @return Caminho do banco dentro da pasta temporária.
+ */
+static fs::path bancoTemporario() {
+    return pasta() / "bovicount_test.db";
+}
+
+/**
+ * @brief Apaga o banco temporário e os arquivos auxiliares que o SQLite possa ter deixado.
+ */
+static void apagarBanco() {
+    std::error_code erro;
+    const std::string banco = bancoTemporario().string();
+    fs::remove(banco, erro);
+    fs::remove(banco + "-journal", erro);
+    fs::remove(banco + "-wal", erro);
+    fs::remove(banco + "-shm", erro);
+}
+
+/**
+ * @brief Começa um cenário com um banco vazio: apaga o banco temporário e define
+ *        BOVICOUNT_DB neste processo, para o bin/app (processo filho) herdar a variável.
+ */
+static void prepararBancoNovo() {
+    apagarBanco();
+    const std::string banco = bancoTemporario().string();
+#ifdef _WIN32
+    _putenv_s("BOVICOUNT_DB", banco.c_str());
+#else
+    setenv("BOVICOUNT_DB", banco.c_str(), 1);
+#endif
 }
 
 /**
@@ -264,8 +306,8 @@ static double tempoDeAnalise(const std::string& s) {
  * @brief Monta e executa a sequência de respostas que o usuário digitaria no menu do programa.
  *
  * Cada método corresponde a uma opção do menu e devolve o próprio Roteiro, para encadear as
- * chamadas. O método executar() roda o bin/app com essa entrada e devolve tudo o que ele
- * mostrou.
+ * chamadas. O método executar() roda o bin/app --console (ou outro programa de bin/, como a
+ * Fazenda X) com essa entrada e devolve tudo o que ele mostrou.
  */
 class Roteiro {
 private:
@@ -433,9 +475,11 @@ public:
      * Sempre acrescenta a opção 0 no fim, para encerrar o programa. Falha o teste se o programa não
      * terminar normalmente: isso indica que o roteiro saiu de sincronia com o menu.
      *
+     * @param nome Programa de bin/ a executar com @c --console: @c "app" (padrão) ou
+     *             @c "fazendaX".
      * @return Saída completa do programa.
      */
-    std::string executar() {
+    std::string executar(const std::string& nome = "app") {
         linhas.push_back("0");  // sempre encerra o programa no fim
 
         const fs::path entrada = pasta() / "entrada.txt";
@@ -444,11 +488,11 @@ public:
             std::ofstream out(entrada);
             for (std::size_t i = 0; i < linhas.size(); ++i) out << linhas[i] << "\n";
         }
-        // o std::system do Windows usa o cmd.exe, que nao entende "./bin/app"
+        // o std::system do Windows usa o cmd.exe, que nao entende "./bin/<nome>"
 #ifdef _WIN32
-        const std::string programa = "bin\\app.exe";
+        const std::string programa = "bin\\" + nome + ".exe --console";
 #else
-        const std::string programa = "./bin/app";
+        const std::string programa = "./bin/" + nome + " --console";
 #endif
         const std::string comando =
             programa + " < \"" + entrada.string() + "\" > \"" + saida.string() + "\" 2>&1";
@@ -1398,12 +1442,96 @@ static void teste_indicador_contagem_registrada_por_completo() {
 }
 
 // =====================================================================
+// Persistencia (banco SQLite indicado por BOVICOUNT_DB)
+// =====================================================================
 
 /**
- * @brief Executa todos os testes funcionais, agrupados por requisito (RF-00 a RF-07, fluxo e
- *        indicadores).
+ * @brief DADO um banco temporário vazio, QUANDO um gerente cadastra um pasto e sai do app, e o
+ *        app é aberto de novo com o mesmo banco, ENTÃO a consulta de pastos mostra o pasto
+ *        cadastrado.
  *
- * Cria a pasta temporária no início e a remove no fim. Pré-requisito: bin/app compilado com
+ * As duas execuções são processos diferentes que compartilham só o arquivo do banco, então o
+ * pasto só aparece na segunda se tiver sido gravado em disco. Confere também que o pasto
+ * continua sendo o único e que mantém o id 1.
+ */
+static void teste_persistencia_pasto_entre_execucoes() {
+    Roteiro primeira;
+    primeira.login(GESTOR, 1, 1).cadastrarPasto("Pasto Fundo", "Divisa Norte", 200);
+    const std::string s1 = primeira.executar();
+    EXIGE(s1, resultados(s1) == Resp({true}));
+
+    Roteiro segunda;
+    segunda.login(GESTOR, 1, 1).consultarPastos();
+    const std::string s2 = segunda.executar();
+
+    const std::string lista = aposPrompt(s2, PROMPT_BUSCA);
+    EXIGE(s2, contem(lista, "[1] Pasto Fundo | Divisa Norte | capacidade 200"));
+    EXIGE(s2, ocorrencias(lista, " | capacidade ") == 1);
+}
+
+// =====================================================================
+// Aplicacao exemplo Fazenda X (bin/fazendaX: mesmas bibliotecas, regras proprias)
+// =====================================================================
+
+/**
+ * @brief Roteiro dos cenários da Fazenda X: o Gestor tenta cadastrar o Pasto Grande
+ *        (capacidade 600) e o Pasto Limite (capacidade 500) e depois consulta os pastos.
+ *
+ * @return Roteiro pronto para executar.
+ */
+static Roteiro cadastroDePastosGrandes() {
+    Roteiro r;
+    r.login(GESTOR, 1, 1)
+     .cadastrarPasto("Pasto Grande", "Norte", 600)
+     .cadastrarPasto("Pasto Limite", "Sul", 500)
+     .consultarPastos();
+    return r;
+}
+
+/**
+ * @brief DADO a Fazenda X com a sua regra de pasto (capacidade de no máximo 500 animais),
+ *        QUANDO o gerente tenta cadastrar um pasto de capacidade 600, ENTÃO a mensagem de
+ *        recusa aparece e o pasto não é cadastrado.
+ *
+ * O pasto com capacidade igual ao limite (500) é aceito, então a recusa vem da regra da
+ * Fazenda X, e não de outra validação do cadastro.
+ */
+static void teste_fazendax_regra_de_pasto_recusa_capacidade_acima_de_500() {
+    Roteiro r = cadastroDePastosGrandes();
+    const std::string s = r.executar("fazendaX");
+
+    EXIGE(s, resultados(s) == Resp({false, true}));
+    EXIGE(s, contem(s, ">> RECUSADO:"));
+    const std::string lista = aposPrompt(s, PROMPT_BUSCA);
+    EXIGE(s, !contem(lista, "Pasto Grande"));
+    EXIGE(s, contem(lista, "Pasto Limite | Sul | capacidade 500"));
+    EXIGE(s, ocorrencias(lista, " | capacidade ") == 1);
+}
+
+/**
+ * @brief DADO o app sem a regra de pasto da Fazenda X, QUANDO o gerente faz o mesmo
+ *        cadastro (capacidade 600), ENTÃO o pasto é aceito e aparece na consulta.
+ *
+ * O app e a Fazenda X ligam nas mesmas bibliotecas: a diferença de comportamento vem só
+ * das regras registradas pela composição de cada um, sem mudar as DLLs.
+ */
+static void teste_fazendax_app_aceita_o_mesmo_cadastro() {
+    Roteiro r = cadastroDePastosGrandes();
+    const std::string s = r.executar("app");
+
+    EXIGE(s, resultados(s) == Resp({true, true}));
+    const std::string lista = aposPrompt(s, PROMPT_BUSCA);
+    EXIGE(s, contem(lista, "[1] Pasto Grande | Norte | capacidade 600"));
+    EXIGE(s, contem(lista, "Pasto Limite | Sul | capacidade 500"));
+}
+
+// =====================================================================
+
+/**
+ * @brief Executa todos os testes funcionais, agrupados por requisito (RF-00 a RF-07, fluxo,
+ *        indicadores, persistência e Fazenda X).
+ *
+ * Cria a pasta temporária no início e a remove no fim. Pré-requisito: bin/app e bin/fazendaX compilados com
  * `make compile`. Qualquer falha encerra o programa com erro.
  *
  * @return 0 se todos os testes passarem.
@@ -1478,6 +1606,13 @@ int main() {
     RODAR(teste_fluxo_completo);
     RODAR(teste_indicador_pastos_cadastrados_corretamente);
     RODAR(teste_indicador_contagem_registrada_por_completo);
+
+    std::cout << "\n[Persistencia]" << std::endl;
+    RODAR(teste_persistencia_pasto_entre_execucoes);
+
+    std::cout << "\n[Fazenda X]" << std::endl;
+    RODAR(teste_fazendax_regra_de_pasto_recusa_capacidade_acima_de_500);
+    RODAR(teste_fazendax_app_aceita_o_mesmo_cadastro);
 
     fs::remove_all(pasta(), erro);
     std::cout << "  test_funcional: OK" << std::endl;

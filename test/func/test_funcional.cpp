@@ -2,7 +2,7 @@
  * @file test_funcional.cpp
  * @brief Testes funcionais (caixa-preta) do BoviCount.
  *
- * Cada teste executa o programa real (bin/app) alimentando o menu interativo
+ * Cada teste executa o programa real (bin/app --console) alimentando o menu interativo
  * pela entrada padrao, como um usuario faria, e confere o que o sistema
  * mostra na tela. Os cenarios seguem o "Projeto da API (Sprint 2)":
  * secoes 3 (execucoes), 4.1 a 4.4 (casos de uso) e 1.1 (indicadores).
@@ -264,7 +264,7 @@ static double tempoDeAnalise(const std::string& s) {
  * @brief Monta e executa a sequência de respostas que o usuário digitaria no menu do programa.
  *
  * Cada método corresponde a uma opção do menu e devolve o próprio Roteiro, para encadear as
- * chamadas. O método executar() roda o bin/app com essa entrada e devolve tudo o que ele
+ * chamadas. O método executar() roda o bin/app --console com essa entrada e devolve tudo o que ele
  * mostrou.
  */
 class Roteiro {
@@ -446,9 +446,9 @@ public:
         }
         // o std::system do Windows usa o cmd.exe, que nao entende "./bin/app"
 #ifdef _WIN32
-        const std::string programa = "bin\\app.exe";
+        const std::string programa = "bin\\app.exe --console";
 #else
-        const std::string programa = "./bin/app";
+        const std::string programa = "./bin/app --console";
 #endif
         const std::string comando =
             programa + " < \"" + entrada.string() + "\" > \"" + saida.string() + "\" 2>&1";

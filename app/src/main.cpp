@@ -2,6 +2,7 @@
  * @file main.cpp
  * @brief Composição do BoviCount: monta os componentes pelas fábricas e inicia a GUI.
  */
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include "app/MotorSimulado.hpp"
@@ -23,6 +24,16 @@ namespace {
 template <typename T>
 using FabricaDoComponente = std::unique_ptr<T, void (*)(T*)>;
 
+/**
+ * @brief Mostra em @c std::cerr como chamar o programa.
+ * @param programa Nome com que o programa foi chamado (argv[0]).
+ */
+void mostrarUso(const char* programa) {
+    std::cerr << "Uso: " << programa << " [--console]\n"
+              << "  sem argumentos  abre as janelas Qt\n"
+              << "  --console       usa o menu no terminal" << std::endl;
+}
+
 } // namespace
 
 /**
@@ -33,9 +44,20 @@ using FabricaDoComponente = std::unique_ptr<T, void (*)(T*)>;
  * de serviços, os repositórios e, por último, a fábrica de repositórios, que pode
  * ser a dona da conexão com o banco.
  *
- * @return 0 ao encerrar pelo menu; 1 se algum componente não puder ser criado.
+ * @param argc Número de argumentos.
+ * @param argv Argumentos: nenhum abre a GUI Qt; @c --console abre a de console.
+ * @return 0 ao encerrar pelo menu; 1 se algum componente não puder ser criado;
+ *         2 se os argumentos forem inválidos.
  */
-int main() {
+int main(int argc, char* argv[]) {
+    const char* familia = "qt";
+    if (argc == 2 && std::strcmp(argv[1], "--console") == 0) {
+        familia = "console";
+    } else if (argc != 1) {
+        mostrarUso(argv[0]);
+        return 2;
+    }
+
     MotorSimulado motor;  // deve viver mais que a fábrica de serviços e os controladores
 
     FabricaDoComponente<IFabricaRepositorios> repositorios(
@@ -57,9 +79,9 @@ int main() {
 
     RegraTotalAteCapacidade regraTotal;  // regra de salvamento: o serviço guarda só um ponteiro
 
-    FabricaDoComponente<IFabricaGui> gui(bovicount_gui_criar_fabrica("console"), bovicount_gui_destruir_fabrica);
+    FabricaDoComponente<IFabricaGui> gui(bovicount_gui_criar_fabrica(familia), bovicount_gui_destruir_fabrica);
     if (!gui) {
-        std::cerr << "Erro: nao foi possivel criar a interface \"console\"." << std::endl;
+        std::cerr << "Erro: nao foi possivel criar a interface \"" << familia << "\"." << std::endl;
         return 1;
     }
 

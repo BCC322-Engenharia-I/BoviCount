@@ -163,7 +163,8 @@ help:
 	@echo "Aplicacao:"
 	@echo "  make compile                          compila as bibliotecas (bin/*.dll ou bin/*.so) e a aplicacao (bin/app)"
 	@echo "  make componentes                      compila so as bibliotecas logicaNegocio, dataAccess e gui"
-	@echo "  make run                              executa a aplicacao"
+	@echo "  make run                              executa a aplicacao com as janelas Qt"
+	@echo "  make run-console                      executa a aplicacao com o menu no terminal (--console)"
 	@echo "  make compile-gui-qt-demo              compila o teste manual das telas Qt (bin/gui_qt_demo)"
 	@echo "  make run-gui-qt-demo                  abre as telas Qt (entre na fazenda 1 para ver os pastos de exemplo)"
 	@echo "  make run-gui-qt-demo-fumaca           percorre as telas Qt sozinho, sem tela (QT_QPA_PLATFORM=offscreen)"
@@ -207,6 +208,9 @@ componentes: bin/logicaNegocio$(DLL) bin/dataAccess$(DLL) bin/gui$(DLL)
 
 run:
 	./bin/app
+
+run-console:
+	./bin/app --console
 
 # Objetos por componente. Cada componente e compilado com o seu proprio -DBOVICOUNT_<X>_EXPORTS,
 # entao o mesmo fonte nunca e compartilhado entre dois componentes. O core faz parte da logicaNegocio.

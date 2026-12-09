@@ -47,12 +47,6 @@ public:
     ~RepositorioPastos() = default;
 
     /**
-     * @brief Instância única usada pelos serviços.
-     * @return Referência à instância compartilhada (criada no primeiro uso).
-     */
-    static RepositorioPastos& instancia();
-
-    /**
      * @brief Verifica se já existe pasto com este nome na fazenda.
      *
      * A comparação diferencia maiúsculas de minúsculas.

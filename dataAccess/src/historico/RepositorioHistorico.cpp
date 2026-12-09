@@ -8,11 +8,6 @@
 
 RepositorioHistorico::RepositorioHistorico() : entradas(), proximoId(1) {}
 
-RepositorioHistorico& RepositorioHistorico::instancia() {
-    static RepositorioHistorico repositorio;
-    return repositorio;
-}
-
 Registro RepositorioHistorico::inserir(const DataHora& dataHora, int idOperador, int idPasto,
                                        int totalAutomatico, int totalConfirmado,
                                        const std::string& caminhoImagem, int idPropriedade) {

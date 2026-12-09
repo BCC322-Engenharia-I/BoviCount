@@ -2,7 +2,7 @@
  * @file test_unit_servico_pastos.cpp
  * @brief Teste unitário do ServicoPastos com dependências injetadas.
  *
- * Cada teste cria o seu próprio RepositorioPastos local (nunca o Singleton) e o
+ * Cada teste cria o seu próprio RepositorioPastos local e o
  * injeta no serviço pelo construtor. Isola as regras de negócio do serviço:
  * permissões por papel, dados completos, nome único na fazenda, pasto com
  * contagem não removível, isolamento entre fazendas e regras próprias.
@@ -197,8 +197,8 @@ static void testeRegraDaFazenda() {
 }
 
 /**
- * @brief O serviço usa o repositório injetado, e não o Singleton: dois repositórios
- *        locais não se misturam e o Singleton continua intocado.
+ * @brief O serviço usa o repositório injetado: dois repositórios locais não se
+ *        misturam, e o cadastro feito por um serviço não aparece no repositório do outro.
  */
 static void testeUsaRepositorioInjetado() {
     RepositorioPastos repoA;
@@ -212,7 +212,8 @@ static void testeUsaRepositorioInjetado() {
     assert(repoB.listar(1).empty());
     assert(servicoB.query(FiltroPasto()).size() == 0);
     assert(servicoB.create(DadosPasto("Pasto Fundo", "Norte", 100), p));   // nome livre em B
-    assert(RepositorioPastos::instancia().listar(1).empty());
+    assert(repoA.listar(1).size() == 1);                                    // B não gravou em A
+    assert(repoB.listar(1).size() == 1);
 }
 
 /**

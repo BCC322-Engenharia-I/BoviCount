@@ -23,9 +23,8 @@
  * MapeadorRegistro. Cada registro é guardado junto com o número da fazenda a que
  * pertence, de modo que cada fazenda enxerga só o que é seu.
  *
- * Enquanto o `main` ainda monta os serviços pelo Singleton, a instância
- * compartilhada continua disponível em instancia(); o construtor público permite
- * criar repositórios locais (um por teste, ou um por fábrica).
+ * Não há instância global: cada repositório é criado pelo construtor público
+ * (um por teste, ou um por FabricaRepositoriosMemoria) e injetado nos serviços.
  *
  * A classe não confere permissões nem valida dados: isso é trabalho do serviço.
  *
@@ -36,12 +35,6 @@ class BOVICOUNT_DATAACCESS_API RepositorioHistorico : public IRepositorioHistori
 public:
     /** @brief Cria um repositório vazio, com o próximo id igual a 1. */
     RepositorioHistorico();
-
-    /**
-     * @brief Devolve a instância compartilhada do repositório.
-     * @return Referência ao repositório compartilhado.
-     */
-    static RepositorioHistorico& instancia();
 
     /** @brief Cópia proibida: o repositório é compartilhado; copiá-lo duplicaria os dados. */
     RepositorioHistorico(const RepositorioHistorico&) = delete;

@@ -7,14 +7,6 @@
 RepositorioPastos::RepositorioPastos() : pastos(), pastosComContagem(), proximoId(1) {}
 
 /**
- * @details Usa uma variável estática local (criada na primeira chamada).
- */
-RepositorioPastos& RepositorioPastos::instancia() {
-    static RepositorioPastos repositorio;
-    return repositorio;
-}
-
-/**
  * @details Busca linear; considera apenas pastos da fazenda informada.
  */
 bool RepositorioPastos::existeNome(int idPropriedade, const std::string& nome, int idIgnorado) const {

@@ -1,0 +1,36 @@
+/**
+ * @file MarcadorImagemQt.hpp
+ * @brief Declaração da classe MarcadorImagemQt.
+ */
+#ifndef MARCADOR_IMAGEM_QT_HPP
+#define MARCADOR_IMAGEM_QT_HPP
+
+#include "core/Exportacao.hpp"
+#include "gui/IMarcadorImagem.hpp"
+
+/**
+ * @brief Marca uma foto usando QImage e QPainter e salva o resultado em PNG.
+ *
+ * A implementação usa somente as classes de imagem e pintura do Qt Gui. Não
+ * cria nem exige QApplication, portanto também pode ser usada pelo executável
+ * de console.
+ */
+class BOVICOUNT_GUI_API MarcadorImagemQt : public IMarcadorImagem {
+public:
+    /** @brief Construtor padrão: o marcador não mantém estado. */
+    MarcadorImagemQt() = default;
+
+    /** @brief Cópia proibida: o marcador é uma dependência sem estado. */
+    MarcadorImagemQt(const MarcadorImagemQt&) = delete;
+
+    /** @brief Atribuição proibida. */
+    MarcadorImagemQt& operator=(const MarcadorImagemQt&) = delete;
+
+    /** @brief Destrutor. */
+    ~MarcadorImagemQt() override = default;
+
+    /** @copydoc IMarcadorImagem::marcar */
+    bool marcar(const Contagem& contagem, std::string& caminhoMarcado) override;
+};
+
+#endif // MARCADOR_IMAGEM_QT_HPP

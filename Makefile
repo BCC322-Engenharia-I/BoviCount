@@ -193,7 +193,7 @@ help:
 	@echo "  make run-test-funcional               executa os testes funcionais"
 	@echo ""
 	@echo "Testes unitarios por grupo (compile-test-<teste-unitario> / run-test-<teste-unitario>):"
-	@echo "  unit-core          data, datahora, iterador, colecao, regra"
+	@echo "  unit-core          data, datahora, iterador, colecao, regra, objeto-contado, handle"
 	@echo "  unit-entidades     pasto, registro, retangulo, imagem, contagem, regra-total"
 	@echo "  unit-servicos      servico-pastos, servico-historico, servico-contagem, fabrica-servicos"
 	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico, mapeador-pasto, mapeador-registro,"
@@ -338,11 +338,25 @@ compile-test-unit-regra:
 run-test-unit-regra:
 	./bin/test_unit_regra
 
+compile-test-unit-objeto-contado:
+	$(TEST_CXX) test/unit/core/test_unit_objeto_contado.cpp -o bin/test_unit_objeto_contado
+
+run-test-unit-objeto-contado:
+	./bin/test_unit_objeto_contado
+
+compile-test-unit-handle:
+	$(TEST_CXX) test/unit/core/test_unit_handle.cpp -o bin/test_unit_handle
+
+run-test-unit-handle:
+	./bin/test_unit_handle
+
 compile-test-unit-core: compile-test-unit-data compile-test-unit-datahora compile-test-unit-iterador \
-                        compile-test-unit-colecao compile-test-unit-regra
+                        compile-test-unit-colecao compile-test-unit-regra \
+                        compile-test-unit-objeto-contado compile-test-unit-handle
 
 run-test-unit-core: run-test-unit-data run-test-unit-datahora run-test-unit-iterador \
-                    run-test-unit-colecao run-test-unit-regra
+                    run-test-unit-colecao run-test-unit-regra \
+                    run-test-unit-objeto-contado run-test-unit-handle
 
 
 #  Testes unitarios: logicaNegocio (entidades)

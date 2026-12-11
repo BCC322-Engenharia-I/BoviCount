@@ -62,6 +62,9 @@ public:
     /** @copydoc IViewHistorico::mostrarCancelamento */
     void mostrarCancelamento() override;
 
+    /** @copydoc IViewHistorico::mostrarFalhaMarcacao */
+    void mostrarFalhaMarcacao() override;
+
     /** @copydoc IViewHistorico::mostrarResultado */
     void mostrarResultado(bool ok) override;
 

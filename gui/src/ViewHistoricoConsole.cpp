@@ -35,6 +35,10 @@ void ViewHistoricoConsole::mostrarCancelamento() {
     console.saida() << ">> Cancelado. Nada foi salvo." << std::endl;
 }
 
+void ViewHistoricoConsole::mostrarFalhaMarcacao() {
+    console.saida() << ">> Nao foi possivel gerar a imagem marcada. Nada foi salvo." << std::endl;
+}
+
 void ViewHistoricoConsole::mostrarResultado(bool ok) {
     console.mostrarResultado(ok);
 }

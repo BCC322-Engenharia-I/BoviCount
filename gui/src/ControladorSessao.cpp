@@ -14,10 +14,11 @@ ControladorSessao::ControladorSessao(const Usuario& usuario,
                                      contagem_gado::IServicoContagem& servicoContagem,
                                      contagem_gado::IMotorConfiguravel& motor,
                                      IGeradorImagem& gerador,
+                                     IMarcadorImagem& marcador,
                                      EstadoContagem& estado)
     : pastos(servicoPastos, viewPastos),
       contagem(servicoContagem, viewContagem, motor, gerador, estado),
-      historico(servicoHistorico, servicoPastos, viewHistorico, estado),
+      historico(servicoHistorico, servicoPastos, viewHistorico, estado, marcador),
       principal(usuario, viewMenu, pastos, contagem, historico) {}
 
 IControladorPrincipal::Saida ControladorSessao::executar() {

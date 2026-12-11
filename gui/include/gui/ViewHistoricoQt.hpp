@@ -124,6 +124,9 @@ public:
     /** @brief Avisa, numa caixa de mensagem, que não foi possível calcular o erro. */
     void mostrarErroIndisponivel() override;
 
+    /** @brief Avisa, numa caixa de mensagem, que a imagem marcada não pôde ser gerada e nada foi salvo. */
+    void mostrarFalhaMarcacao() override;
+
 private:
     friend class TesteViewsQt; ///< Acesso do teste unitário (test_unit_views_qt.cpp).
 

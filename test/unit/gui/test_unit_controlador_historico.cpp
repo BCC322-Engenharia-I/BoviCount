@@ -30,10 +30,13 @@ public:
     int idPasto;      ///< Último pasto recebido em save.
     int confirmado;   ///< Último total confirmado recebido.
     int pastoFiltro;  ///< Pasto do último filtro recebido.
+    std::string caminhoImagem; ///< Caminho da foto recebida em save.
+    double segundos;  ///< Tempo de processamento recebido em save.
 
     /** @brief Cria o dublê que aceita. */
     explicit ServicoHistoricoFalso(Diario& diario)
-        : diario(diario), aceita(true), total(-1), idPasto(0), confirmado(-1), pastoFiltro(0) {}
+        : diario(diario), aceita(true), total(-1), idPasto(0), confirmado(-1), pastoFiltro(0),
+          caminhoImagem(), segundos(-1.0) {}
 
     void add(const Regra<DadosSalvamento>&) override { diario.push_back("add"); }
     void add(const Regra<FiltroHistorico>&) override { diario.push_back("add"); }
@@ -44,6 +47,8 @@ public:
         total = contagem.total();
         idPasto = pasto;
         confirmado = totalConfirmado;
+        caminhoImagem = contagem.image().path();
+        segundos = contagem.processingSeconds();
         if (aceita) registro = registroDeApoio();
         return aceita;
     }
@@ -107,11 +112,12 @@ public:
     int registros;         ///< Tamanho da última lista de registros.
     int idRegistro;        ///< Número do último registro salvo exibido.
     double taxa;           ///< Último erro exibido.
+    bool falhaMarcacao;    ///< Indica se o aviso de falha da marcação foi exibido.
 
     /** @brief Cria a view simulada, que confirma o salvamento. */
     explicit ViewHistoricoFalsa(Diario& diario)
         : diario(diario), confirma(true), resultado(false), totalCalculado(-1),
-          pastos(-1), registros(-1), idRegistro(0), taxa(-1.0) {}
+          pastos(-1), registros(-1), idRegistro(0), taxa(-1.0), falhaMarcacao(false) {}
 
     void mostrarSemContagem() override { diario.push_back("mostrarSemContagem"); }
     void mostrarContagemCalculada(int total) override {
@@ -135,6 +141,10 @@ public:
         return confirma;
     }
     void mostrarCancelamento() override { diario.push_back("mostrarCancelamento"); }
+    void mostrarFalhaMarcacao() override {
+        diario.push_back("mostrarFalhaMarcacao");
+        falhaMarcacao = true;
+    }
     void mostrarResultado(bool ok) override {
         diario.push_back("mostrarResultado");
         resultado = ok;
@@ -158,19 +168,43 @@ public:
     void mostrarErroIndisponivel() override { diario.push_back("mostrarErroIndisponivel"); }
 };
 
+/** @brief Dublê de IMarcadorImagem: registra a tentativa e devolve um caminho configurável. */
+class MarcadorImagemFalso : public IMarcadorImagem {
+public:
+    Diario& diario;              ///< Diário comum às dependências do cenário.
+    bool aceita;                 ///< Resultado configurável da marcação.
+    std::string caminhoOriginal; ///< Foto recebida do controlador.
+    std::string caminhoSaida;    ///< Caminho que será devolvido ao controlador.
+
+    explicit MarcadorImagemFalso(Diario& diario)
+        : diario(diario), aceita(true), caminhoOriginal(), caminhoSaida("foto_marcada.png") {}
+
+    bool marcar(const Contagem& contagem, std::string& caminhoMarcado) override {
+        diario.push_back("marcar");
+        caminhoOriginal = contagem.image().path();
+        if (!aceita) {
+            caminhoMarcado.clear();
+            return false;
+        }
+        caminhoMarcado = caminhoSaida;
+        return true;
+    }
+};
+
 /** @brief Reúne o controlador e os seus dublês, para cada teste começar do zero. */
 struct Cenario {
     Diario diario;                    ///< Chamadas anotadas.
     ServicoHistoricoFalso historico;  ///< Serviço de histórico simulado.
     ServicoPastosFalso pastos;        ///< Serviço de pastos simulado.
     ViewHistoricoFalsa view;          ///< View simulada.
+    MarcadorImagemFalso marcador;     ///< Marcador simulado.
     EstadoContagem estado;            ///< Estado real.
     ControladorHistorico controlador; ///< Objeto testado.
 
     /** @brief Monta o controlador ligado aos dublês, sem nenhuma contagem. */
     Cenario()
-        : diario(), historico(diario), pastos(diario), view(diario), estado(),
-          controlador(historico, pastos, view, estado) {}
+        : diario(), historico(diario), pastos(diario), view(diario), marcador(diario), estado(),
+          controlador(historico, pastos, view, estado, marcador) {}
 
     /** @brief Guarda no estado uma contagem com 3 animais. */
     void contar() {
@@ -192,6 +226,7 @@ public:
         assert(&c.controlador.servicoPastos == &c.pastos);
         assert(&c.controlador.view == &c.view);
         assert(&c.controlador.estado == &c.estado);
+        assert(&c.controlador.marcador == &c.marcador);
         assert(c.diario.empty());
     }
 
@@ -210,10 +245,13 @@ public:
 
         assert((c.diario == Diario{"mostrarContagemCalculada", "queryPastos", "mostrarPastos",
                                    "lerIdPasto", "lerTotalConfirmado", "confirmarSalvamento",
-                                   "save", "mostrarResultado", "mostrarRegistroSalvo"}));
+                                   "marcar", "save", "mostrarResultado", "mostrarRegistroSalvo"}));
         assert(c.view.totalCalculado == 3 && c.view.pastos == 1);
         assert(c.pastos.busca.empty());
         assert(c.historico.total == 3 && c.historico.idPasto == 2 && c.historico.confirmado == 4);
+        assert(c.marcador.caminhoOriginal == "foto.png");
+        assert(c.historico.caminhoImagem == "foto_marcada.png");
+        assert(c.historico.segundos == 0.5);
         assert(c.view.resultado && c.view.idRegistro == 9);
         assert(c.estado.existe());  // a contagem continua disponível, como antes da refatoração
     }
@@ -228,6 +266,22 @@ public:
         assert((c.diario == Diario{"mostrarContagemCalculada", "queryPastos", "mostrarPastos",
                                    "lerIdPasto", "lerTotalConfirmado", "confirmarSalvamento",
                                    "mostrarCancelamento"}));
+        assert(c.diario.back() == "mostrarCancelamento");
+        assert(c.marcador.caminhoOriginal.empty()); // cancelamento não marca nem grava arquivo
+    }
+
+    /** @brief Falha ao marcar: avisa a view e não chama o serviço de histórico. */
+    static void salvarFalhaMarcacao() {
+        Cenario c;
+        c.contar();
+        c.marcador.aceita = false;
+        c.controlador.salvar();
+
+        assert((c.diario == Diario{"mostrarContagemCalculada", "queryPastos", "mostrarPastos",
+                                   "lerIdPasto", "lerTotalConfirmado", "confirmarSalvamento",
+                                   "marcar", "mostrarFalhaMarcacao"}));
+        assert(c.view.falhaMarcacao);
+        assert(c.historico.total == -1); // save nunca foi chamado
     }
 
     /** @brief Recusa do serviço: mostra a recusa e nenhum registro. */
@@ -283,6 +337,7 @@ int main() {
     TesteControladorHistorico::salvarSemContagem();
     TesteControladorHistorico::salvarAceito();
     TesteControladorHistorico::salvarCancelado();
+    TesteControladorHistorico::salvarFalhaMarcacao();
     TesteControladorHistorico::salvarRecusado();
     TesteControladorHistorico::consultar();
     TesteControladorHistorico::calcularErroAceito();

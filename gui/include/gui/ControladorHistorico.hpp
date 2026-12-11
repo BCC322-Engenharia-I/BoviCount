@@ -9,6 +9,7 @@
 #include "core/Exportacao.hpp"
 #include "gui/EstadoContagem.hpp"
 #include "gui/IControladorHistorico.hpp"
+#include "gui/IMarcadorImagem.hpp"
 #include "gui/IViewHistorico.hpp"
 #include "historico/IServicoHistorico.hpp"
 #include "pasto/IServicoPastos.hpp"
@@ -22,6 +23,7 @@
  *
  * @see IServicoHistorico
  * @see IViewHistorico
+ * @see IMarcadorImagem
  * @see EstadoContagem
  */
 class BOVICOUNT_GUI_API ControladorHistorico : public IControladorHistorico {
@@ -35,11 +37,13 @@ public:
      * @param servicoPastos    Serviço usado para listar os pastos ao salvar.
      * @param view             Tela de histórico.
      * @param estado           Última contagem analisada.
+     * @param marcador         Responsável por criar a cópia marcada da foto.
      */
     ControladorHistorico(IServicoHistorico& servicoHistorico,
                          IServicoPastos& servicoPastos,
                          IViewHistorico& view,
-                         const EstadoContagem& estado);
+                         const EstadoContagem& estado,
+                         IMarcadorImagem& marcador);
 
     /** @brief Cópia proibida: o controlador está ligado às dependências injetadas. */
     ControladorHistorico(const ControladorHistorico&) = delete;
@@ -71,6 +75,7 @@ private:
     IServicoPastos& servicoPastos;       ///< Serviço de pastos injetado.
     IViewHistorico& view;                ///< View injetada.
     const EstadoContagem& estado;        ///< Última contagem (somente leitura).
+    IMarcadorImagem& marcador;           ///< Gerador da imagem marcada.
 };
 
 #endif // CONTROLADOR_HISTORICO_HPP

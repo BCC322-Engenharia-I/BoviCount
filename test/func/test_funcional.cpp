@@ -168,6 +168,16 @@ static std::string foto(const std::string& nome) {
 }
 
 /**
+ * @brief Caminho da cópia PNG marcada que o sistema grava ao lado da foto original.
+ * @param nomeFoto Nome da foto original dentro da pasta temporária.
+ * @return Caminho esperado da cópia marcada (nome da foto + sufixo @c _marcada.png).
+ */
+static std::string fotoMarcada(const std::string& nomeFoto) {
+    const fs::path original = pasta() / nomeFoto;
+    return (original.parent_path() / (original.stem().string() + "_marcada.png")).string();
+}
+
+/**
  * @brief Grava bytes crus em um arquivo.
  *
  * @param arquivo Caminho do arquivo a criar.
@@ -1028,11 +1038,12 @@ static void teste_salvar_contagem_principal() {
     EXIGE(s, resultados(s) == Resp({true, true, true}));
     EXIGE(s, contem(s, "Cancelado") == false);
     EXIGE(s, contem(s, "Registro 1 salvo: calculado 185, confirmado 185"));
+    EXIGE(s, fs::exists(fotoMarcada("vistoria_20261006_pasto1.png")));
 
     // quem contou, pasto, totais e foto marcada aparecem no historico
     const std::string hist = aposPrompt(s, PROMPT_FUNC);
     EXIGE(s, contem(hist, "| operador 5 | pasto 1 | calculado 185 | confirmado 185 | "
-                          + foto("vistoria_20261006_pasto1.png")));
+                          + fotoMarcada("vistoria_20261006_pasto1.png")));
 }
 
 /**
@@ -1438,7 +1449,8 @@ static void teste_indicador_contagem_registrada_por_completo() {
     EXIGE(s, contem(hist, "| pasto 1 |"));                            // pasto
     EXIGE(s, contem(hist, "| calculado 180 |"));                      // total calculado
     EXIGE(s, contem(hist, "| confirmado 200 |"));                     // total confirmado
-    EXIGE(s, contem(hist, foto("completo.png")));                     // foto marcada
+    EXIGE(s, contem(hist, fotoMarcada("completo.png")));              // foto marcada
+    EXIGE(s, fs::exists(fotoMarcada("completo.png")));                // persistida em disco
 }
 
 // =====================================================================

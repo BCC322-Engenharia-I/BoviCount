@@ -6,11 +6,13 @@
 #ifndef CONTAGEM_HPP
 #define CONTAGEM_HPP
 
-
 #include "core/Exportacao.hpp"
 #include "core/Colecao.hpp"
+#include "core/Handle.hpp"
 #include "contagem/Imagem.hpp"
 #include "contagem/Retangulo.hpp"
+
+class CorpoContagem;
 
 /**
  * @class Contagem
@@ -23,6 +25,15 @@
  * O total de animais é a quantidade de marcações; uma foto sem animais gera
  * uma Contagem válida com total 0.
  *
+ * Internamente, Contagem é um handle para um CorpoContagem compartilhado e
+ * contado. Copiar uma Contagem compartilha o corpo e incrementa seu contador,
+ * sem copiar a coleção de marcações.
+ *
+ * @par Por que não há copy-on-write
+ * A interface pública oferece apenas getters e CorpoContagem é imutável.
+ * Portanto, não há escrita sobre um corpo compartilhado que exija separar uma
+ * cópia: todas as Contagens podem compartilhar o mesmo corpo com segurança.
+ *
  * @see Registro
  * @see ServicoHistorico::save
  */
@@ -33,20 +44,27 @@ public:
 
     /**
      * @brief Cria uma contagem a partir do resultado de uma análise.
-     * @param imagem   Foto que foi analisada.
-     * @param caixas   Uma marcação para cada animal encontrado.
+     * @param imagem Foto que foi analisada.
+     * @param caixas Uma marcação para cada animal encontrado.
      * @param segundos Tempo gasto na análise, em segundos.
      */
     Contagem(const Imagem& imagem, const Colecao<Retangulo>& caixas, double segundos);
 
-    /** @brief Construtor de cópia: copia a foto, as marcações e o tempo de outra Contagem. */
-    Contagem(const Contagem&) = default;
+    /**
+     * @brief Construtor de cópia: compartilha o corpo da outra Contagem.
+     * @param outra Contagem cujo corpo será compartilhado.
+     */
+    Contagem(const Contagem& outra);
 
-    /** @brief Atribuição por cópia: copia a foto, as marcações e o tempo de outra Contagem. */
-    Contagem& operator=(const Contagem&) = default;
+    /**
+     * @brief Atribuição por cópia: passa a compartilhar o corpo de outra Contagem.
+     * @param outra Contagem cujo corpo será compartilhado.
+     * @return Esta Contagem.
+     */
+    Contagem& operator=(const Contagem& outra);
 
-    /** @brief Destrutor. */
-    ~Contagem() = default;
+    /** @brief Libera a referência ao corpo compartilhado. */
+    ~Contagem();
 
     /** @brief Devolve o total de animais encontrados (número de marcações). */
     int total() const;
@@ -63,9 +81,7 @@ public:
 private:
     friend class TesteContagem; ///< Acesso do teste unitário (test_unit_contagem.cpp).
 
-    Imagem foto;                    ///< Foto analisada.
-    Colecao<Retangulo> marcacoes;   ///< Uma marcação por animal.
-    double segundos;                ///< Tempo da análise, em segundos.
+    Handle<CorpoContagem> corpo; ///< Corpo imutável compartilhado entre cópias.
 };
 
 #endif

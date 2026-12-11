@@ -5,16 +5,24 @@
  */
 
 #include "contagem/Contagem.hpp"
+#include "contagem/CorpoContagem.hpp"
 
-Contagem::Contagem() : foto(), marcacoes(), segundos(0.0) {}
+Contagem::Contagem() : corpo(new CorpoContagem()) {}
 
 Contagem::Contagem(const Imagem& imagem, const Colecao<Retangulo>& caixas, double segundos)
-    : foto(imagem), marcacoes(caixas), segundos(segundos) {}
+    : corpo(new CorpoContagem(imagem, caixas, segundos)) {}
 
-int Contagem::total() const { return marcacoes.size(); }
+// As operações especiais são definidas aqui, onde CorpoContagem está completo.
+Contagem::Contagem(const Contagem& outra) = default;
 
-double Contagem::processingSeconds() const { return segundos; }
+Contagem& Contagem::operator=(const Contagem& outra) = default;
 
-Colecao<Retangulo> Contagem::boxes() const { return marcacoes; }
+Contagem::~Contagem() = default;
 
-Imagem Contagem::image() const { return foto; }
+int Contagem::total() const { return corpo->marcacoes.size(); }
+
+double Contagem::processingSeconds() const { return corpo->segundos; }
+
+Colecao<Retangulo> Contagem::boxes() const { return corpo->marcacoes; }
+
+Imagem Contagem::image() const { return corpo->foto; }

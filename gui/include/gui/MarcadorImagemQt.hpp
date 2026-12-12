@@ -20,11 +20,11 @@ public:
     /** @brief Construtor padrão: o marcador não mantém estado. */
     MarcadorImagemQt() = default;
 
-    /** @brief Cópia proibida: o marcador é uma dependência sem estado. */
-    MarcadorImagemQt(const MarcadorImagemQt&) = delete;
+    /** @brief Construtor de cópia: o marcador não tem estado, então a cópia é trivial. */
+    MarcadorImagemQt(const MarcadorImagemQt&) = default;
 
-    /** @brief Atribuição proibida. */
-    MarcadorImagemQt& operator=(const MarcadorImagemQt&) = delete;
+    /** @brief Atribuição por cópia: o marcador não tem estado, então a atribuição é trivial. */
+    MarcadorImagemQt& operator=(const MarcadorImagemQt&) = default;
 
     /** @brief Destrutor. */
     ~MarcadorImagemQt() override = default;

@@ -8,8 +8,8 @@ id | id_propriedade | nome | localizacao | capacidade | com_contagem
 
 Tabela registro (2 linha(s)):
 id | id_propriedade | data_hora | id_operador | id_pasto | total_automatico | total_confirmado | caminho_imagem
-1 | 1 | 2026-12-12 14:46:14 | 1 | 1 | 12 | 10 | bin/test_aceitacao_gui_fotos/consulta_e_erro\pasto_fundo_marcada.png
-2 | 1 | 2026-12-12 14:46:14 | 1 | 1 | 8 | 8 | bin/test_aceitacao_gui_fotos/consulta_e_erro\pasto_fundo_marcada.png
+1 | 1 | 2026-12-12 15:15:25 | 1 | 1 | 12 | 10 | bin/test_aceitacao_gui_fotos/consulta_e_erro\pasto_fundo_marcada.png
+2 | 1 | 2026-12-12 15:15:25 | 1 | 1 | 8 | 8 | bin/test_aceitacao_gui_fotos/consulta_e_erro\pasto_fundo_marcada.png
 
 Taxa de erro mostrada pela GUI reaberta: Erro médio da contagem: 10%
 Taxa calculada das linhas da tabela registro: 10%

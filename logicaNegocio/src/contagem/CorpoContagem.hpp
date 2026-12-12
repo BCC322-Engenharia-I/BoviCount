@@ -22,8 +22,9 @@
  * O corpo deriva de ObjetoContado para que Handle<CorpoContagem> controle seu
  * tempo de vida. Como o corpo é imutável, não é necessário copy-on-write.
  *
- * @note O cabeçalho fica disponível para que o teste unitário de Contagem possa
- *       inspecionar o estado interno; a classe não leva BOVICOUNT_LOGICA_API.
+ * @note O cabeçalho é interno: fica em @c logicaNegocio/src/contagem/, fora da pasta de
+ *       cabeçalhos públicos, e a classe não leva BOVICOUNT_LOGICA_API. Só o Contagem.cpp
+ *       o inclui, além do teste unitário de Contagem, que inspeciona o estado interno.
  */
 class CorpoContagem : public ObjetoContado {
 public:
@@ -42,6 +43,15 @@ public:
      */
     CorpoContagem(const Imagem& imagem, const Colecao<Retangulo>& caixas, double tempo)
         : foto(imagem), marcacoes(caixas), segundos(tempo) {}
+
+    /** @brief Proibido: um corpo não se copia, quem copia é o handle Contagem. */
+    CorpoContagem(const CorpoContagem&) = delete;
+
+    /** @brief Proibido: um corpo não se copia, quem copia é o handle Contagem. */
+    CorpoContagem& operator=(const CorpoContagem&) = delete;
+
+    /** @brief Destrutor: apagado pelo Handle quando a última Contagem deixa de usá-lo. */
+    ~CorpoContagem() override = default;
 };
 
 #endif // CORPO_CONTAGEM_HPP

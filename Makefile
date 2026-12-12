@@ -396,8 +396,9 @@ compile-test-unit-imagem:
 run-test-unit-imagem:
 	./bin/test_unit_imagem
 
+# -IlogicaNegocio/src: o teste inspeciona o CorpoContagem, cabecalho interno (fora de include/)
 compile-test-unit-contagem:
-	$(TEST_CXX) $(CONTAGEM_SRC) test/unit/logicaNegocio/test_unit_contagem.cpp -o bin/test_unit_contagem
+	$(TEST_CXX) -IlogicaNegocio/src $(CONTAGEM_SRC) test/unit/logicaNegocio/test_unit_contagem.cpp -o bin/test_unit_contagem
 
 run-test-unit-contagem:
 	./bin/test_unit_contagem

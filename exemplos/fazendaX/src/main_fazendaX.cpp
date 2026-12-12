@@ -6,7 +6,10 @@
  * recompilá-las, e mostra a customização em tempo de compilação: além da
  * RegraTotalAteCapacidade, registra a cada login as regras da Fazenda X nos três
  * pontos de extensão dos serviços:
- *  - RegraCapacidadeMaximaPasto (Regra<DadosPasto>): pasto com no máximo 500 animais;
+ *  - um grupo de regras de pasto, RegraComposta<DadosPasto> (padrão Composite), registrado
+ *    com um único add() e formado por:
+ *    - RegraCapacidadeMaximaPasto: pasto com no máximo 500 animais;
+ *    - RegraNomeMinimoPasto: nome do pasto com ao menos 3 letras;
  *  - RegraContagemComAnimais (Regra<Contagem>): contagem com 0 animais é recusada;
  *  - RegraPeriodoMaximoConsulta (Regra<FiltroHistorico>): consulta de no máximo 90 dias.
  *
@@ -20,8 +23,10 @@
 #include "fabrica/EntradaDataAccess.hpp"
 #include "fabrica/EntradaLogicaNegocio.hpp"
 #include "gui/EntradaGui.hpp"
+#include "core/RegraComposta.hpp"
 #include "fazendaX/RegraCapacidadeMaximaPasto.hpp"
 #include "fazendaX/RegraContagemComAnimais.hpp"
+#include "fazendaX/RegraNomeMinimoPasto.hpp"
 #include "fazendaX/RegraPeriodoMaximoConsulta.hpp"
 #include "historico/RegraTotalAteCapacidade.hpp"
 #include "usuario/Sessao.hpp"
@@ -57,7 +62,8 @@ const char* caminhoDoBanco() {
  */
 void mostrarUso(const char* programa) {
     std::cerr << "Uso: " << programa << " [--console]\n"
-              << "Fazenda X: BoviCount com pasto de ate 500 animais, contagem com ao menos 1 animal\n"
+              << "Fazenda X: BoviCount com pasto de ate 500 animais e nome de ao menos 3 letras,\n"
+              << "contagem com ao menos 1 animal\n"
               << "e consulta do historico de ate 90 dias.\n"
               << "  sem argumentos  abre as janelas Qt\n"
               << "  --console       usa o menu no terminal\n"
@@ -111,9 +117,13 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // regras: os serviços guardam só um ponteiro, então elas vivem mais que eles
+    // regras: os serviços (e o composto) guardam só um ponteiro, então elas vivem mais que eles
     RegraTotalAteCapacidade regraTotal;             // salvamento (a mesma do app)
-    RegraCapacidadeMaximaPasto regraPasto;          // cadastro e edição de pastos
+    RegraCapacidadeMaximaPasto regraCapacidade;     // cadastro e edição de pastos...
+    RegraNomeMinimoPasto regraNome;                 // ...
+    RegraComposta<DadosPasto> regrasPasto;          // ...agrupadas num composto (Composite)
+    regrasPasto.add(regraCapacidade);
+    regrasPasto.add(regraNome);
     RegraContagemComAnimais regraContagem;          // contagem por foto
     RegraPeriodoMaximoConsulta regraConsulta;       // consulta do histórico e erro
 
@@ -132,7 +142,7 @@ int main(int argc, char* argv[]) {
 
         // serviços e controladores são refeitos a cada login
         const std::unique_ptr<IServicoPastos> servicoPastos = servicos->criarServicoPastos(sessao);
-        servicoPastos->add(regraPasto);
+        servicoPastos->add(regrasPasto);  // o grupo entra como uma regra só
         const std::unique_ptr<IServicoHistorico> servicoHistorico = servicos->criarServicoHistorico(sessao);
         servicoHistorico->add(regraTotal);
         servicoHistorico->add(regraConsulta);

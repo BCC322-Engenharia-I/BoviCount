@@ -12,8 +12,9 @@
  * em todo cenario, e as execucoes de um mesmo cenario compartilham o banco.
  *
  * Os cenarios da aplicacao exemplo Fazenda X executam bin/fazendaX --console do mesmo
- * jeito, para mostrar uma regra propria da fazenda (ServicoPastos::add) recusando pela
- * interface um cadastro que o bin/app aceita, com as mesmas bibliotecas.
+ * jeito, para mostrar as regras proprias da fazenda (ServicoPastos::add) recusando pela
+ * interface um cadastro que o bin/app aceita, com as mesmas bibliotecas. As regras de pasto
+ * da Fazenda X estao agrupadas numa RegraComposta (padrao Composite), registrada com um add().
  *
  * Pre-requisito: bin/app e bin/fazendaX compilados (`make compile`).
  * Compile com `make compile-test-funcional` e execute com `make run-test-funcional`.
@@ -1537,6 +1538,58 @@ static void teste_fazendax_app_aceita_o_mesmo_cadastro() {
     EXIGE(s, contem(lista, "Pasto Limite | Sul | capacidade 500"));
 }
 
+/**
+ * @brief Roteiro do cenário da regra de nome da Fazenda X: o Gestor tenta cadastrar o pasto
+ *        "P1" (uma letra só) e o pasto "Ipe" (três letras), ambos com capacidade 100, e
+ *        depois consulta os pastos.
+ *
+ * @return Roteiro pronto para executar.
+ */
+static Roteiro cadastroDeNomesCurtos() {
+    Roteiro r;
+    r.login(GESTOR, 1, 1)
+     .cadastrarPasto("P1", "Norte", 100)
+     .cadastrarPasto("Ipe", "Sul", 100)
+     .consultarPastos();
+    return r;
+}
+
+/**
+ * @brief DADO a Fazenda X com as regras de pasto agrupadas num composto (RegraComposta com a
+ *        capacidade máxima e o nome de ao menos 3 letras), QUANDO o gerente tenta cadastrar o
+ *        pasto "P1", de capacidade 100, ENTÃO a mensagem de recusa aparece e o pasto não é
+ *        cadastrado.
+ *
+ * A capacidade está dentro do limite, então a recusa vem da regra nova do composto. O pasto
+ * "Ipe", com exatamente 3 letras, é aceito, e o app, sem as regras da Fazenda X, aceita os
+ * dois (teste_fazendax_app_aceita_nome_curto).
+ */
+static void teste_fazendax_composto_recusa_nome_com_menos_de_3_letras() {
+    Roteiro r = cadastroDeNomesCurtos();
+    const std::string s = r.executar("fazendaX");
+
+    EXIGE(s, resultados(s) == Resp({false, true}));
+    EXIGE(s, contem(s, ">> RECUSADO:"));
+    const std::string lista = aposPrompt(s, PROMPT_BUSCA);
+    EXIGE(s, !contem(lista, "P1 |"));
+    EXIGE(s, contem(lista, "Ipe | Sul | capacidade 100"));
+    EXIGE(s, ocorrencias(lista, " | capacidade ") == 1);
+}
+
+/**
+ * @brief DADO o app sem as regras de pasto da Fazenda X, QUANDO o gerente faz o mesmo
+ *        cadastro ("P1" e "Ipe"), ENTÃO os dois pastos são aceitos e aparecem na consulta.
+ */
+static void teste_fazendax_app_aceita_nome_curto() {
+    Roteiro r = cadastroDeNomesCurtos();
+    const std::string s = r.executar("app");
+
+    EXIGE(s, resultados(s) == Resp({true, true}));
+    const std::string lista = aposPrompt(s, PROMPT_BUSCA);
+    EXIGE(s, contem(lista, "[1] P1 | Norte | capacidade 100"));
+    EXIGE(s, contem(lista, "Ipe | Sul | capacidade 100"));
+}
+
 // =====================================================================
 
 /**
@@ -1625,6 +1678,8 @@ int main() {
     std::cout << "\n[Fazenda X]" << std::endl;
     RODAR(teste_fazendax_regra_de_pasto_recusa_capacidade_acima_de_500);
     RODAR(teste_fazendax_app_aceita_o_mesmo_cadastro);
+    RODAR(teste_fazendax_composto_recusa_nome_com_menos_de_3_letras);
+    RODAR(teste_fazendax_app_aceita_nome_curto);
 
     fs::remove_all(pasta(), erro);
     std::cout << "  test_funcional: OK" << std::endl;

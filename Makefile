@@ -164,6 +164,7 @@ FAZENDAX_INCLUDES = -Iexemplos/fazendaX/include
 
 FAZENDAX_SRC = exemplos/fazendaX/src/main_fazendaX.cpp \
                exemplos/fazendaX/src/RegraCapacidadeMaximaPasto.cpp \
+               exemplos/fazendaX/src/RegraNomeMinimoPasto.cpp \
                exemplos/fazendaX/src/RegraContagemComAnimais.cpp \
                exemplos/fazendaX/src/RegraPeriodoMaximoConsulta.cpp \
                app/src/MotorSimulado.cpp

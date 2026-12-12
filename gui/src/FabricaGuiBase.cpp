@@ -13,5 +13,5 @@ std::unique_ptr<IControladorPrincipal> FabricaGuiBase::criarControladorPrincipal
     contagem_gado::IMotorConfiguravel& motor) {
     return std::unique_ptr<IControladorPrincipal>(new ControladorSessao(
         usuario, viewMenu(), viewPastos(), viewContagem(), viewHistorico(),
-        servicoPastos, servicoHistorico, servicoContagem, motor, gerador, estado));
+        servicoPastos, servicoHistorico, servicoContagem, motor, gerador, marcador, estado));
 }

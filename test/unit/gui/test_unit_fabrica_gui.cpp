@@ -14,6 +14,7 @@
  * `make run-test-unit-fabrica-gui`.
  */
 #include <cassert>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <sstream>
@@ -26,6 +27,7 @@
 #include "gui/EntradaGui.hpp"
 #include "gui/FabricaGuiConsole.hpp"
 #include "gui/FabricaGuiQt.hpp"
+#include "gui/GeradorImagemPng.hpp"
 #include "gui/ViewContagemQt.hpp"
 #include "gui/ViewHistoricoQt.hpp"
 #include "gui/ViewMenuQt.hpp"
@@ -68,13 +70,15 @@ class ServicoHistoricoFalso : public IServicoHistorico {
 public:
     Diario& diario; ///< Onde as chamadas são anotadas.
     int total;      ///< Total da última contagem recebida em save.
+    std::string caminhoImagem; ///< Caminho da foto da última contagem recebida em save.
 
     /** @brief Cria o dublê. */
-    explicit ServicoHistoricoFalso(Diario& diario) : diario(diario), total(-1) {}
+    explicit ServicoHistoricoFalso(Diario& diario) : diario(diario), total(-1), caminhoImagem() {}
 
     bool save(const Contagem& contagem, int, int, Registro&) override {
         diario.push_back("save");
         total = contagem.total();
+        caminhoImagem = contagem.image().path();
         return false;
     }
     Colecao<Registro> query(const FiltroHistorico&) override {
@@ -226,10 +230,24 @@ public:
         assert(c.mostrou("Usuario: Funcionário (id 8, fazenda 1)"));
     }
 
-    /** @brief As views e o estado são os mesmos entre logins: a contagem de um vale no seguinte. */
+    /**
+     * @brief As views e o estado são os mesmos entre logins: a contagem de um vale no seguinte.
+     *
+     * Como o histórico marca a foto ao salvar, a foto precisa existir de verdade: o teste a cria
+     * com o GeradorImagemPng e confere que o serviço recebeu o caminho da cópia marcada.
+     */
     static void viewsReaproveitadas() {
+        const std::filesystem::path pasta =
+            std::filesystem::temp_directory_path() / "bovicount_test_fabrica_gui";
+        std::error_code erro;
+        std::filesystem::remove_all(pasta, erro);
+        std::filesystem::create_directories(pasta);
+        const std::string foto = (pasta / "foto.png").u8string();
+        const std::string fotoMarcada = (pasta / "foto_marcada.png").u8string();
+        assert(GeradorImagemPng().gerar(foto, 120, 90));
+
         // 1º login: conta 3 animais e troca; 2º login: salva (pasto 2, total 3, confirma) e sai
-        Cenario c("7\nfoto.png\n3\n1\n8\n2\n3\ns\n0\n");
+        Cenario c("7\n" + foto + "\n3\n1\n8\n2\n3\ns\n0\n");
         IViewMenu* menu = &c.fabrica.viewMenu();
         IViewPastos* pastos = &c.fabrica.viewPastos();
         IViewContagem* contagem = &c.fabrica.viewContagem();
@@ -246,7 +264,10 @@ public:
         assert(&c.fabrica.viewHistorico() == historico);
         assert((c.diario == Diario{"countByImage", "queryPastos", "save"}));
         assert(c.historico.total == 3);  // a contagem do 1º login chegou ao 2º
+        assert(c.historico.caminhoImagem == fotoMarcada);  // o marcador da fábrica chegou ao histórico
+        assert(std::filesystem::exists(fotoMarcada));
         assert(c.mostrou(">> RECUSADO"));
+        std::filesystem::remove_all(pasta, erro);
     }
 
     /** @brief Sem aplicação Qt, a fábrica Qt cria um QApplication, é dona dele e o destrói. */

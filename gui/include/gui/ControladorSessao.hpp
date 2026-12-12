@@ -16,6 +16,7 @@
 #include "gui/EstadoContagem.hpp"
 #include "gui/IControladorPrincipal.hpp"
 #include "gui/IGeradorImagem.hpp"
+#include "gui/IMarcadorImagem.hpp"
 #include "gui/IViewContagem.hpp"
 #include "gui/IViewHistorico.hpp"
 #include "gui/IViewMenu.hpp"
@@ -52,6 +53,7 @@ public:
      * @param servicoContagem  Serviço de contagem da sessão.
      * @param motor            Motor simulado, para escolher a quantidade detectada.
      * @param gerador          Quem grava a imagem de teste.
+     * @param marcador         Quem grava a cópia marcada da foto ao salvar no histórico.
      * @param estado           Última contagem, compartilhada entre contagem e histórico.
      */
     ControladorSessao(const Usuario& usuario,
@@ -64,6 +66,7 @@ public:
                       contagem_gado::IServicoContagem& servicoContagem,
                       contagem_gado::IMotorConfiguravel& motor,
                       IGeradorImagem& gerador,
+                      IMarcadorImagem& marcador,
                       EstadoContagem& estado);
 
     /** @brief Cópia proibida: o principal referencia os filhos deste objeto. */

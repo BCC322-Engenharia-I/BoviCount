@@ -95,7 +95,13 @@ Depois do login, as opções são:
 | 10 | Erro da contagem |
 | 0 | Sair |
 
-Para experimentar sem uma foto real, use a opção 6, que cria um arquivo contendo apenas o cabeçalho de um PNG, e depois a opção 7. As janelas Qt oferecem as mesmas operações.
+Para experimentar sem uma foto real, use a opção 6, que cria uma imagem PNG branca válida, e depois a opção 7. Ao salvar a contagem pela opção 8, o sistema grava uma cópia com as caixas desenhadas ao lado da foto original (`<nome>_marcada.png`). As janelas Qt oferecem as mesmas operações.
+
+## Contagem compartilhada e imagem marcada
+
+`Contagem` usa o idioma **Handle-Body** com **Counted Object**: o objeto público guarda um `Handle<CorpoContagem>`, e o corpo, imutável, guarda a foto, as caixas e o tempo de processamento. `ObjetoContado` e `Handle<T>` ficam no `core` e podem ser reutilizados por qualquer classe. Copiar uma `Contagem` só compartilha o corpo e incrementa o contador. Como a interface só tem getters e o corpo não muda, não há copy-on-write. A interface pública de `Contagem` não mudou.
+
+O `GeradorImagemPng` cria PNGs brancos completos com `QImage`. Ao salvar no histórico, o `ControladorHistorico` usa o `IMarcadorImagem`; a implementação `MarcadorImagemQt` abre a foto, desenha um retângulo por caixa com `QPainter` e grava `<nome>_marcada.png` ao lado da original. O `Registro` passa a guardar o caminho da imagem marcada. A operação usa só o Qt Gui (sem `QApplication`), então também funciona no modo console. Se a marcação falhar, a view avisa e nada é salvo.
 
 ## Aplicação exemplo "Fazenda X"
 
@@ -127,7 +133,7 @@ Compila e executa todos os testes. Se algum falhar, a execução é interrompida
 
 | Nível | O que cobre |
 |---|---|
-| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), regra de salvamento, repositórios em memória, mapeadores SQLite e fábrica de repositórios (com banco temporário), serviços com dependências injetadas, fábrica de serviços, controladores da GUI com serviços e views simulados, fábricas de GUI e telas Qt (sem monitor) |
+| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`, `ObjetoContado`, `Handle`), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), regra de salvamento, repositórios em memória, mapeadores SQLite e fábrica de repositórios (com banco temporário), serviços com dependências injetadas, fábrica de serviços, controladores da GUI com serviços e views simulados, fábricas de GUI, telas Qt (sem monitor) e marcador de imagem (Qt Gui, sem `QApplication`) |
 | Aceitação | pastos, histórico e contagem (um arquivo por serviço) |
 | Funcionais | executam `bin/app --console` (e `bin/fazendaX --console`) pela entrada padrão, como um usuário faria, com um banco temporário por cenário. Incluem a persistência (cadastrar, fechar, reabrir e encontrar o pasto) e as regras da Fazenda X |
 
@@ -187,7 +193,5 @@ Gera a documentação Doxygen em HTML. Requer o [Doxygen](https://www.doxygen.nl
 
 ## Próximos passos
 
-- Aplicar Handle-Body e Counted Object (`Imagem` e/ou `Contagem`).
-- Salvar em disco a imagem com as marcações dos animais.
 - Testes de aceitação sobre a GUI, com evidência de persistência no arquivo SQLite.
 - (Bônus) Composite com `RegraComposta`, agrupando várias regras.

@@ -125,7 +125,8 @@ VIEWS_SRC = gui/src/ConsoleIO.cpp \
             gui/src/ViewContagemConsole.cpp \
             gui/src/ViewHistoricoConsole.cpp \
             gui/src/ViewMenuConsole.cpp \
-            gui/src/GeradorImagemPng.cpp
+            gui/src/GeradorImagemPng.cpp \
+            gui/src/MarcadorImagemQt.cpp
 
 # cabecalhos com Q_OBJECT: o moc gera bin/moc/moc_<nome>.cpp para cada um, compilado na gui
 GUI_MOC_HDR = gui/include/gui/JanelaMenuQt.hpp
@@ -193,13 +194,13 @@ help:
 	@echo "  make run-test-funcional               executa os testes funcionais"
 	@echo ""
 	@echo "Testes unitarios por grupo (compile-test-<teste-unitario> / run-test-<teste-unitario>):"
-	@echo "  unit-core          data, datahora, iterador, colecao, regra"
+	@echo "  unit-core          data, datahora, iterador, colecao, regra, objeto-contado, handle"
 	@echo "  unit-entidades     pasto, registro, retangulo, imagem, contagem, regra-total"
 	@echo "  unit-servicos      servico-pastos, servico-historico, servico-contagem, fabrica-servicos"
 	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico, mapeador-pasto, mapeador-registro,"
 	@echo "                     fabrica-repositorios"
 	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
-	@echo "                     controlador-historico, controlador-principal, fabrica-gui, views-qt"
+	@echo "                     controlador-historico, controlador-principal, fabrica-gui, views-qt, marcador-imagem"
 	@echo ""
 	@echo "Teste individual:"
 	@echo "  make compile-test-unit-<nome>         ex.: make compile-test-unit-pasto"
@@ -338,11 +339,25 @@ compile-test-unit-regra:
 run-test-unit-regra:
 	./bin/test_unit_regra
 
+compile-test-unit-objeto-contado:
+	$(TEST_CXX) test/unit/core/test_unit_objeto_contado.cpp -o bin/test_unit_objeto_contado
+
+run-test-unit-objeto-contado:
+	./bin/test_unit_objeto_contado
+
+compile-test-unit-handle:
+	$(TEST_CXX) test/unit/core/test_unit_handle.cpp -o bin/test_unit_handle
+
+run-test-unit-handle:
+	./bin/test_unit_handle
+
 compile-test-unit-core: compile-test-unit-data compile-test-unit-datahora compile-test-unit-iterador \
-                        compile-test-unit-colecao compile-test-unit-regra
+                        compile-test-unit-colecao compile-test-unit-regra \
+                        compile-test-unit-objeto-contado compile-test-unit-handle
 
 run-test-unit-core: run-test-unit-data run-test-unit-datahora run-test-unit-iterador \
-                    run-test-unit-colecao run-test-unit-regra
+                    run-test-unit-colecao run-test-unit-regra \
+                    run-test-unit-objeto-contado run-test-unit-handle
 
 
 #  Testes unitarios: logicaNegocio (entidades)
@@ -508,6 +523,15 @@ compile-test-unit-controlador-principal:
 run-test-unit-controlador-principal:
 	./bin/test_unit_controlador_principal
 
+# GeradorImagemPng e MarcadorImagemQt: so Qt Gui (QImage/QPainter), sem QApplication
+compile-test-unit-marcador-imagem:
+	$(TEST_CXX) $(QT_TEST_PIC) $(QT_CFLAGS) $(CORE_SRC) $(CONTAGEM_SRC) \
+		gui/src/GeradorImagemPng.cpp gui/src/MarcadorImagemQt.cpp \
+		test/unit/gui/test_unit_marcador_imagem.cpp $(QT_LIBS) -o bin/test_unit_marcador_imagem
+
+run-test-unit-marcador-imagem:
+	./bin/test_unit_marcador_imagem
+
 # fabricas de GUI (console e Qt), com as views reais e servicos simulados no proprio teste.
 # Liga o Qt porque a funcao de entrada da gui tambem cria a FabricaGuiQt.
 compile-test-unit-fabrica-gui: $(GUI_MOC_SRC)
@@ -532,12 +556,12 @@ run-test-unit-views-qt:
 compile-test-unit-controladores: compile-test-unit-controlador-pastos compile-test-unit-estado-contagem \
                                  compile-test-unit-controlador-contagem compile-test-unit-controlador-historico \
                                  compile-test-unit-controlador-principal compile-test-unit-fabrica-gui \
-                                 compile-test-unit-views-qt
+                                 compile-test-unit-views-qt compile-test-unit-marcador-imagem
 
 run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-estado-contagem \
                              run-test-unit-controlador-contagem run-test-unit-controlador-historico \
                              run-test-unit-controlador-principal run-test-unit-fabrica-gui \
-                             run-test-unit-views-qt
+                             run-test-unit-views-qt run-test-unit-marcador-imagem
 
 
 #  Todos os testes unitarios

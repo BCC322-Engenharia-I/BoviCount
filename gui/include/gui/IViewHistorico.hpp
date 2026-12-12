@@ -59,6 +59,9 @@ public:
     /** @brief Informa que o salvamento foi cancelado. */
     virtual void mostrarCancelamento() = 0;
 
+    /** @brief Informa que não foi possível gerar a imagem marcada e nada foi salvo. */
+    virtual void mostrarFalhaMarcacao() = 0;
+
     /**
      * @brief Informa se o salvamento foi realizado ou recusado.
      * @param ok @c true se foi realizado, @c false se foi recusado.

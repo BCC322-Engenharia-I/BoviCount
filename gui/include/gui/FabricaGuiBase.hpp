@@ -14,6 +14,7 @@
 #include "gui/IViewContagem.hpp"
 #include "gui/IViewHistorico.hpp"
 #include "gui/IViewPastos.hpp"
+#include "gui/MarcadorImagemQt.hpp"
 
 /**
  * @brief Parte comum das fábricas de GUI: estado, gerador e montagem dos controladores.
@@ -22,7 +23,7 @@
  * views que cada família (console, Qt) fornece pelos acessores virtuais. Assim a
  * ligação entre views, serviços e controladores fica escrita uma vez só.
  *
- * O EstadoContagem e o GeradorImagemPng vivem tanto quanto a fábrica: a última
+ * O EstadoContagem, o GeradorImagemPng e o MarcadorImagemQt vivem tanto quanto a fábrica: a última
  * contagem continua disponível depois de uma troca de usuário.
  *
  * @see ControladorSessao
@@ -81,6 +82,7 @@ private:
 
     EstadoContagem estado;    ///< Última contagem, compartilhada entre logins.
     GeradorImagemPng gerador; ///< Grava as imagens de teste.
+    MarcadorImagemQt marcador; ///< Grava a cópia marcada da foto ao salvar no histórico.
 };
 
 #endif // FABRICA_GUI_BASE_HPP

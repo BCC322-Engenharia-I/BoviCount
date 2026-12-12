@@ -4,14 +4,18 @@
  */
 #include "gui/ControladorHistorico.hpp"
 
+#include "contagem/Imagem.hpp"
+
 ControladorHistorico::ControladorHistorico(IServicoHistorico& servicoHistorico,
                                            IServicoPastos& servicoPastos,
                                            IViewHistorico& view,
-                                           const EstadoContagem& estado)
+                                           const EstadoContagem& estado,
+                                           IMarcadorImagem& marcador)
     : servicoHistorico(servicoHistorico),
       servicoPastos(servicoPastos),
       view(view),
-      estado(estado) {}
+      estado(estado),
+      marcador(marcador) {}
 
 void ControladorHistorico::salvar() {
     if (!estado.existe()) {
@@ -30,8 +34,16 @@ void ControladorHistorico::salvar() {
         return;
     }
 
+    std::string caminhoMarcado;
+    if (!marcador.marcar(contagem, caminhoMarcado)) {
+        view.mostrarFalhaMarcacao();
+        return;
+    }
+
+    const Contagem contagemMarcada(Imagem(caminhoMarcado), contagem.boxes(),
+                                   contagem.processingSeconds());
     Registro registro;
-    const bool ok = servicoHistorico.save(contagem, idPasto, confirmado, registro);
+    const bool ok = servicoHistorico.save(contagemMarcada, idPasto, confirmado, registro);
     view.mostrarResultado(ok);
     if (ok) {
         view.mostrarRegistroSalvo(registro);

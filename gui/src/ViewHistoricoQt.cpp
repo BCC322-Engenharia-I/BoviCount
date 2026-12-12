@@ -255,6 +255,11 @@ void ViewHistoricoQt::mostrarErroIndisponivel() {
                          QStringLiteral("Não foi possível calcular (sem permissão ou sem contagens no período)."));
 }
 
+void ViewHistoricoQt::mostrarFalhaMarcacao() {
+    QMessageBox::warning(pai, QStringLiteral("Salvar contagem"),
+                         QStringLiteral("Não foi possível gerar a imagem marcada. Nada foi salvo."));
+}
+
 bool ViewHistoricoQt::consultaCancelada() {
     const bool cancelada = filtroCancelado;
     filtroCancelado = false;

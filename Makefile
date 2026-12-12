@@ -190,6 +190,8 @@ help:
 	@echo "  make run-test-unitarios               executa todos os testes unitarios"
 	@echo "  make compile-test-aceitacao           compila os testes de aceitacao"
 	@echo "  make run-test-aceitacao               executa os testes de aceitacao"
+	@echo "  make compile-test-aceitacao-gui       compila a aceitacao sobre a GUI Qt (fecha, reabre e confere o SQLite)"
+	@echo "  make run-test-aceitacao-gui           executa a aceitacao sobre a GUI Qt, sem tela"
 	@echo "  make compile-test-funcional           compila a aplicacao e os testes funcionais"
 	@echo "  make run-test-funcional               executa os testes funcionais"
 	@echo ""
@@ -594,9 +596,23 @@ compile-test-contagem:
 run-test-contagem:
 	./bin/test_contagem
 
-compile-test-aceitacao: compile-test-pasto compile-test-historico compile-test-contagem
+# Aceitacao sobre a GUI Qt: monta o app pelas funcoes de entrada, como o compile-gui-qt-demo, liga
+# nas mesmas bibliotecas e confere o arquivo SQLite direto pelo sqlite3 (sem os mapeadores)
+GUI_ACEITACAO_SRC = test/aceitacao/gui/test_aceitacao_gui.cpp \
+                    app/src/MotorSimulado.cpp
 
-run-test-aceitacao: run-test-pasto run-test-historico run-test-contagem
+compile-test-aceitacao-gui: componentes
+	$(CXX) $(CXX_STD) $(INCLUDES) $(QT_TEST_PIC) $(QT_CFLAGS) $(SQLITE_CFLAGS) $(GUI_ACEITACAO_SRC) \
+		$(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(QT_LIBS) $(SQLITE_LIBS) \
+		$(LINK_RPATH) -o bin/test_aceitacao_gui$(EXE)
+
+# sem tela: o proprio teste define QT_QPA_PLATFORM=offscreen
+run-test-aceitacao-gui:
+	./bin/test_aceitacao_gui
+
+compile-test-aceitacao: compile-test-pasto compile-test-historico compile-test-contagem compile-test-aceitacao-gui
+
+run-test-aceitacao: run-test-pasto run-test-historico run-test-contagem run-test-aceitacao-gui
 
 
 #  Testes funcionais (caixa-preta sobre bin/app)

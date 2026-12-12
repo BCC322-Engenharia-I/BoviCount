@@ -5,7 +5,7 @@
  */
 
 #include "contagem/Contagem.hpp"
-#include "contagem/CorpoContagem.hpp"
+#include "CorpoContagem.hpp"  // cabeçalho interno, ao lado deste arquivo
 
 Contagem::Contagem() : corpo(new CorpoContagem()) {}
 

@@ -1,0 +1,10 @@
+Evidencia de persistencia: cenario 3 (remover pasto)
+Gravada por test_aceitacao_gui depois de fechar e reabrir o app, lendo o arquivo pelo sqlite3.
+Banco SQLite: bin/test_aceitacao_gui_remover_pasto.db (relativo a raiz do projeto)
+
+Tabela pasto (1 linha(s)):
+id | id_propriedade | nome | localizacao | capacidade | com_contagem
+2 | 1 | Varzea | Sul | 80 | 0
+
+Tabela registro (0 linha(s)):
+id | id_propriedade | data_hora | id_operador | id_pasto | total_automatico | total_confirmado | caminho_imagem

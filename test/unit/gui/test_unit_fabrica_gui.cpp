@@ -243,7 +243,7 @@ public:
         std::filesystem::remove_all(pasta, erro);
         std::filesystem::create_directories(pasta);
         const std::string foto = (pasta / "foto.png").u8string();
-        const std::string fotoMarcada = (pasta / "foto_marcada.png").u8string();
+        const std::string fotoMarcada = (pasta / "foto_marcada.png").generic_u8string();  // o marcador devolve só "/"
         assert(GeradorImagemPng().gerar(foto, 120, 90));
 
         // 1º login: conta 3 animais e troca; 2º login: salva (pasto 2, total 3, confirma) e sai

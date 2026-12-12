@@ -14,17 +14,22 @@
  * A implementação usa somente as classes de imagem e pintura do Qt Gui. Não
  * cria nem exige QApplication, portanto também pode ser usada pelo executável
  * de console.
+ *
+ * A cópia marcada é gravada como @c _marcada.png ao lado da original (por exemplo,
+ * @c pasto.png gera @c pasto_marcada.png). O caminho devolvido usa sempre @c / como
+ * separador, também no Windows, para que o Registro guarde o mesmo formato em
+ * qualquer plataforma.
  */
 class BOVICOUNT_GUI_API MarcadorImagemQt : public IMarcadorImagem {
 public:
     /** @brief Construtor padrão: o marcador não mantém estado. */
     MarcadorImagemQt() = default;
 
-    /** @brief Cópia proibida: o marcador é uma dependência sem estado. */
-    MarcadorImagemQt(const MarcadorImagemQt&) = delete;
+    /** @brief Construtor de cópia: o marcador não tem estado, então a cópia é trivial. */
+    MarcadorImagemQt(const MarcadorImagemQt&) = default;
 
-    /** @brief Atribuição proibida. */
-    MarcadorImagemQt& operator=(const MarcadorImagemQt&) = delete;
+    /** @brief Atribuição por cópia: o marcador não tem estado, então a atribuição é trivial. */
+    MarcadorImagemQt& operator=(const MarcadorImagemQt&) = default;
 
     /** @brief Destrutor. */
     ~MarcadorImagemQt() override = default;

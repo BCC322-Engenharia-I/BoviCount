@@ -44,6 +44,8 @@ static void testeGeracaoEMarcacao() {
     const fs::path esperado = pasta / "foto.teste_marcada.png";
     assert(fs::exists(esperado));
     assert(fs::u8path(caminhoMarcado) == esperado);
+    // o caminho devolvido (e gravado no Registro) usa só "/", mesmo com "\" na foto original
+    assert(caminhoMarcado.find('\\') == std::string::npos);
 
     QImage marcada(QString::fromStdString(caminhoMarcado));
     assert(!marcada.isNull());

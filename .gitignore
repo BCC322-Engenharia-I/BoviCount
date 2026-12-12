@@ -6,3 +6,7 @@ doc/*
 *.jpg
 *.png
 *.db
+!doc/evidencias/
+!doc/evidencias/**
+!doc/evidencias/**/*.png
+!doc/padroes/

@@ -164,6 +164,7 @@ FAZENDAX_INCLUDES = -Iexemplos/fazendaX/include
 
 FAZENDAX_SRC = exemplos/fazendaX/src/main_fazendaX.cpp \
                exemplos/fazendaX/src/RegraCapacidadeMaximaPasto.cpp \
+               exemplos/fazendaX/src/RegraNomeMinimoPasto.cpp \
                exemplos/fazendaX/src/RegraContagemComAnimais.cpp \
                exemplos/fazendaX/src/RegraPeriodoMaximoConsulta.cpp \
                app/src/MotorSimulado.cpp
@@ -190,11 +191,13 @@ help:
 	@echo "  make run-test-unitarios               executa todos os testes unitarios"
 	@echo "  make compile-test-aceitacao           compila os testes de aceitacao"
 	@echo "  make run-test-aceitacao               executa os testes de aceitacao"
+	@echo "  make compile-test-aceitacao-gui       compila a aceitacao sobre a GUI Qt (fecha, reabre e confere o SQLite)"
+	@echo "  make run-test-aceitacao-gui           executa a aceitacao sobre a GUI Qt, sem tela"
 	@echo "  make compile-test-funcional           compila a aplicacao e os testes funcionais"
 	@echo "  make run-test-funcional               executa os testes funcionais"
 	@echo ""
 	@echo "Testes unitarios por grupo (compile-test-<teste-unitario> / run-test-<teste-unitario>):"
-	@echo "  unit-core          data, datahora, iterador, colecao, regra, objeto-contado, handle"
+	@echo "  unit-core          data, datahora, iterador, colecao, regra, objeto-contado, handle, regra-composta"
 	@echo "  unit-entidades     pasto, registro, retangulo, imagem, contagem, regra-total"
 	@echo "  unit-servicos      servico-pastos, servico-historico, servico-contagem, fabrica-servicos"
 	@echo "  unit-repositorios  repositorio-pastos, repositorio-historico, mapeador-pasto, mapeador-registro,"
@@ -351,13 +354,21 @@ compile-test-unit-handle:
 run-test-unit-handle:
 	./bin/test_unit_handle
 
+compile-test-unit-regra-composta:
+	$(TEST_CXX) test/unit/core/test_unit_regra_composta.cpp -o bin/test_unit_regra_composta
+
+run-test-unit-regra-composta:
+	./bin/test_unit_regra_composta
+
 compile-test-unit-core: compile-test-unit-data compile-test-unit-datahora compile-test-unit-iterador \
                         compile-test-unit-colecao compile-test-unit-regra \
-                        compile-test-unit-objeto-contado compile-test-unit-handle
+                        compile-test-unit-objeto-contado compile-test-unit-handle \
+                        compile-test-unit-regra-composta
 
 run-test-unit-core: run-test-unit-data run-test-unit-datahora run-test-unit-iterador \
                     run-test-unit-colecao run-test-unit-regra \
-                    run-test-unit-objeto-contado run-test-unit-handle
+                    run-test-unit-objeto-contado run-test-unit-handle \
+                    run-test-unit-regra-composta
 
 
 #  Testes unitarios: logicaNegocio (entidades)
@@ -385,8 +396,9 @@ compile-test-unit-imagem:
 run-test-unit-imagem:
 	./bin/test_unit_imagem
 
+# -IlogicaNegocio/src: o teste inspeciona o CorpoContagem, cabecalho interno (fora de include/)
 compile-test-unit-contagem:
-	$(TEST_CXX) $(CONTAGEM_SRC) test/unit/logicaNegocio/test_unit_contagem.cpp -o bin/test_unit_contagem
+	$(TEST_CXX) -IlogicaNegocio/src $(CONTAGEM_SRC) test/unit/logicaNegocio/test_unit_contagem.cpp -o bin/test_unit_contagem
 
 run-test-unit-contagem:
 	./bin/test_unit_contagem
@@ -594,9 +606,23 @@ compile-test-contagem:
 run-test-contagem:
 	./bin/test_contagem
 
-compile-test-aceitacao: compile-test-pasto compile-test-historico compile-test-contagem
+# Aceitacao sobre a GUI Qt: monta o app pelas funcoes de entrada, como o compile-gui-qt-demo, liga
+# nas mesmas bibliotecas e confere o arquivo SQLite direto pelo sqlite3 (sem os mapeadores)
+GUI_ACEITACAO_SRC = test/aceitacao/gui/test_aceitacao_gui.cpp \
+                    app/src/MotorSimulado.cpp
 
-run-test-aceitacao: run-test-pasto run-test-historico run-test-contagem
+compile-test-aceitacao-gui: componentes
+	$(CXX) $(CXX_STD) $(INCLUDES) $(QT_TEST_PIC) $(QT_CFLAGS) $(SQLITE_CFLAGS) $(GUI_ACEITACAO_SRC) \
+		$(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(QT_LIBS) $(SQLITE_LIBS) \
+		$(LINK_RPATH) -o bin/test_aceitacao_gui$(EXE)
+
+# sem tela: o proprio teste define QT_QPA_PLATFORM=offscreen
+run-test-aceitacao-gui:
+	./bin/test_aceitacao_gui
+
+compile-test-aceitacao: compile-test-pasto compile-test-historico compile-test-contagem compile-test-aceitacao-gui
+
+run-test-aceitacao: run-test-pasto run-test-historico run-test-contagem run-test-aceitacao-gui
 
 
 #  Testes funcionais (caixa-preta sobre bin/app)

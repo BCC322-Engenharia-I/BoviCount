@@ -47,7 +47,8 @@ bool MarcadorImagemQt::marcar(const Contagem& contagem, std::string& caminhoMarc
     const std::filesystem::path original = std::filesystem::u8path(caminhoOriginal);
     const std::string nomeMarcado = original.stem().u8string() + "_marcada.png";
     const std::filesystem::path destino = original.parent_path() / std::filesystem::u8path(nomeMarcado);
-    const std::string caminhoDestino = destino.u8string();
+    // generic: só "/" como separador, também no Windows, onde o operator/ junta com "\"
+    const std::string caminhoDestino = destino.generic_u8string();
 
     if (!imagem.save(QString::fromStdString(caminhoDestino), "PNG")) {
         return false;

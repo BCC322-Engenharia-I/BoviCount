@@ -171,11 +171,12 @@ static std::string foto(const std::string& nome) {
 /**
  * @brief Caminho da cópia PNG marcada que o sistema grava ao lado da foto original.
  * @param nomeFoto Nome da foto original dentro da pasta temporária.
- * @return Caminho esperado da cópia marcada (nome da foto + sufixo @c _marcada.png).
+ * @return Caminho esperado da cópia marcada (nome da foto + sufixo @c _marcada.png), com
+ *         @c / como separador, como o sistema o grava em qualquer plataforma.
  */
 static std::string fotoMarcada(const std::string& nomeFoto) {
     const fs::path original = pasta() / nomeFoto;
-    return (original.parent_path() / (original.stem().string() + "_marcada.png")).string();
+    return (original.parent_path() / (original.stem().string() + "_marcada.png")).generic_string();
 }
 
 /**

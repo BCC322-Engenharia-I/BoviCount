@@ -14,6 +14,11 @@
  * A implementação usa somente as classes de imagem e pintura do Qt Gui. Não
  * cria nem exige QApplication, portanto também pode ser usada pelo executável
  * de console.
+ *
+ * A cópia marcada é gravada como @c _marcada.png ao lado da original (por exemplo,
+ * @c pasto.png gera @c pasto_marcada.png). O caminho devolvido usa sempre @c / como
+ * separador, também no Windows, para que o Registro guarde o mesmo formato em
+ * qualquer plataforma.
  */
 class BOVICOUNT_GUI_API MarcadorImagemQt : public IMarcadorImagem {
 public:

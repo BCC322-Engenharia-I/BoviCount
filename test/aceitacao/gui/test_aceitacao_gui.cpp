@@ -309,6 +309,29 @@ Roteiro::Tentativa confirmarEntrada(const std::string& texto = "") {
 }
 
 /**
+ * @brief Passo: escolhe, na lista de um QInputDialog, o item que contém o trecho e confirma.
+ *
+ * É a escolha do pasto a editar ou remover, cujos itens são "[id] nome | localização".
+ *
+ * @param trecho Parte do texto do item (UTF-8).
+ * @return A tentativa do passo.
+ */
+Roteiro::Tentativa escolherItem(const std::string& trecho) {
+    return [trecho]() {
+        QInputDialog* dialogo = qobject_cast<QInputDialog*>(QApplication::activeModalWidget());
+        if (dialogo == nullptr) return false;
+        for (const QString& item : dialogo->comboBoxItems()) {
+            if (item.contains(QString::fromStdString(trecho))) {
+                dialogo->setTextValue(item);
+                dialogo->accept();
+                return true;
+            }
+        }
+        falhar("a lista nao tem um item com \"" + trecho + "\"");
+    };
+}
+
+/**
  * @brief Passo: fecha a caixa de mensagem aberta, conferindo o começo do texto.
  *
  * Se abrir uma mensagem com outro texto (uma recusa no lugar de um sucesso, por
@@ -470,8 +493,24 @@ void rodar(const std::string& banco, Roteiro& roteiro) {
 
 // ---------- Cenários ----------
 
+/** @brief Colunas da tabela @c pasto conferidas pelos cenários, na ordem da tela (sem a fazenda). */
+const char* const SELECT_PASTOS = "SELECT id, nome, localizacao, capacidade FROM pasto ORDER BY id";
+
 /** @brief Login do Gestor (id 1) na fazenda 1, usado pelos cenários. */
 Roteiro::Tentativa entrarComoGestor() { return entrar(0, 1, 1); }
+
+/**
+ * @brief Acrescenta ao roteiro o cadastro de um pasto aceito.
+ * @param roteiro     Roteiro a completar.
+ * @param nome        Nome do pasto.
+ * @param localizacao Localização do pasto.
+ * @param capacidade  Capacidade do pasto.
+ */
+void cadastrarPasto(Roteiro& roteiro, const std::string& nome, const std::string& localizacao, int capacidade) {
+    roteiro.passo("escolher cadastrar pasto (2)", escolher(2))
+           .passo("preencher o pasto " + nome, preencherPasto(nome, localizacao, capacidade))
+           .passo("confirmar o cadastro de " + nome, responderMensagem("Operação realizada."));
+}
 
 /**
  * @brief Acrescenta ao roteiro a consulta de todos os pastos, guardando a tabela da tela.
@@ -485,41 +524,145 @@ void consultarPastos(Roteiro& roteiro, Linhas& tabela) {
 }
 
 /**
- * @brief Cenário 1: cadastrar pasto.
- *
- * - DADO um banco novo e o Gestor da fazenda 1;
- * - QUANDO ele cadastra "Pasto Fundo" pela tela e o app é fechado e reaberto;
- * - ENTÃO o pasto aparece na consulta da tela e na tabela @c pasto do arquivo.
+ * @brief Reabre o app, consulta todos os pastos como o Gestor e fecha de novo.
+ * @param banco Caminho do arquivo SQLite.
+ * @return As linhas da tabela de pastos mostrada pela GUI reaberta.
  */
-void cenarioCadastrarPasto() {
-    const std::string banco = bancoNovo("cadastrar_pasto");
-
-    Roteiro cadastro;
-    cadastro.passo("entrar como Gestor", entrarComoGestor())
-            .passo("escolher cadastrar pasto (2)", escolher(2))
-            .passo("preencher o pasto", preencherPasto("Pasto Fundo", "Divisa Norte", 200))
-            .passo("confirmar o cadastro", responderMensagem("Operação realizada."));
-    sair(cadastro);
-    rodar(banco, cadastro);
-
+Linhas pastosNaGuiReaberta(const std::string& banco) {
     Linhas tela;
     Roteiro consulta;
     consulta.passo("entrar como Gestor", entrarComoGestor());
     consultarPastos(consulta, tela);
     sair(consulta);
     rodar(banco, consulta);
+    return tela;
+}
 
+/**
+ * @brief Confere que a tela e o banco mostram os mesmos pastos.
+ *
+ * A tela tem as colunas id, nome, localização e capacidade, as mesmas de SELECT_PASTOS.
+ *
+ * @param tela  Linhas da tabela de pastos da GUI.
+ * @param banco Linhas de SELECT_PASTOS no arquivo.
+ */
+void verificarTelaIgualAoBanco(const Linhas& tela, const Linhas& banco) {
+    verificar(tela == banco, "os pastos da tela reaberta diferem dos da tabela pasto");
+}
+
+/**
+ * @brief Cenário 1: cadastrar pasto.
+ *
+ * - DADO um banco novo e o Gestor da fazenda 1;
+ * - QUANDO ele cadastra "Pasto Fundo" pela tela e o app é fechado e reaberto;
+ * - ENTÃO o pasto aparece na consulta da tela e na tabela @c pasto do arquivo, na fazenda 1.
+ */
+void cenarioCadastrarPasto() {
+    const std::string banco = bancoNovo("cadastrar_pasto");
+
+    Roteiro cadastro;
+    cadastro.passo("entrar como Gestor", entrarComoGestor());
+    cadastrarPasto(cadastro, "Pasto Fundo", "Divisa Norte", 200);
+    sair(cadastro);
+    rodar(banco, cadastro);
+
+    const Linhas tela = pastosNaGuiReaberta(banco);
     verificar(tela.size() == 1, "a consulta reaberta deveria mostrar 1 pasto");
     verificar(tela[0][1] == "Pasto Fundo" && tela[0][2] == "Divisa Norte" && tela[0][3] == "200",
               "a tela reaberta mostra outro pasto");
 
-    const Linhas pastos = consultarBanco(banco, "SELECT id, id_propriedade, nome, localizacao, capacidade FROM pasto");
-    verificar(pastos.size() == 1, "a tabela pasto deveria ter 1 linha");
-    verificar(pastos[0][0] == tela[0][0], "o id na tela difere do id no banco");
-    verificar(pastos[0][1] == "1" && pastos[0][2] == "Pasto Fundo" && pastos[0][3] == "Divisa Norte" &&
-                  pastos[0][4] == "200",
-              "a linha da tabela pasto difere do que foi cadastrado");
+    verificarTelaIgualAoBanco(tela, consultarBanco(banco, SELECT_PASTOS));
+    const Linhas fazenda = consultarBanco(banco, "SELECT id_propriedade FROM pasto");
+    verificar(fazenda[0][0] == "1", "o pasto deveria ser da fazenda 1");
     std::cout << "  cenario 1 (cadastrar pasto): OK" << std::endl;
+}
+
+/**
+ * @brief Cenário 2: editar pasto.
+ *
+ * - DADO o pasto "Varzea" (Sul, 80) cadastrado pela tela;
+ * - QUANDO o Gestor o edita para "Varzea Grande" (Sul Leste, 90) e o app é fechado e reaberto;
+ * - ENTÃO a tela e a tabela @c pasto mostram só os dados novos, com o mesmo id.
+ */
+void cenarioEditarPasto() {
+    const std::string banco = bancoNovo("editar_pasto");
+
+    Roteiro edicao;
+    edicao.passo("entrar como Gestor", entrarComoGestor());
+    cadastrarPasto(edicao, "Varzea", "Sul", 80);
+    edicao.passo("escolher editar pasto (4)", escolher(4))
+          .passo("escolher o pasto Varzea", escolherItem("Varzea"))
+          .passo("preencher os dados novos", preencherPasto("Varzea Grande", "Sul Leste", 90))
+          .passo("confirmar a edicao", responderMensagem("Operação realizada."));
+    sair(edicao);
+    rodar(banco, edicao);
+
+    const Linhas tela = pastosNaGuiReaberta(banco);
+    verificar(tela.size() == 1, "a consulta reaberta deveria mostrar 1 pasto");
+    verificar(tela[0][1] == "Varzea Grande" && tela[0][2] == "Sul Leste" && tela[0][3] == "90",
+              "a tela reaberta nao mostra os dados editados");
+
+    const Linhas pastos = consultarBanco(banco, SELECT_PASTOS);
+    verificarTelaIgualAoBanco(tela, pastos);
+    verificar(pastos[0][0] == "1", "a edicao deveria manter o id 1, sem criar outra linha");
+    std::cout << "  cenario 2 (editar pasto): OK" << std::endl;
+}
+
+/**
+ * @brief Cenário 3: remover pasto.
+ *
+ * - DADO os pastos "Pasto Fundo" e "Varzea" cadastrados pela tela;
+ * - QUANDO o Gestor remove "Pasto Fundo" e o app é fechado e reaberto;
+ * - ENTÃO ele não aparece nem na tela nem na tabela @c pasto, e "Varzea" continua nas duas.
+ */
+void cenarioRemoverPasto() {
+    const std::string banco = bancoNovo("remover_pasto");
+
+    Roteiro remocao;
+    remocao.passo("entrar como Gestor", entrarComoGestor());
+    cadastrarPasto(remocao, "Pasto Fundo", "Divisa Norte", 200);
+    cadastrarPasto(remocao, "Varzea", "Sul", 80);
+    remocao.passo("escolher remover pasto (5)", escolher(5))
+           .passo("escolher o Pasto Fundo", escolherItem("Pasto Fundo"))
+           .passo("confirmar a remocao", responderMensagem("Operação realizada."));
+    sair(remocao);
+    rodar(banco, remocao);
+
+    const Linhas tela = pastosNaGuiReaberta(banco);
+    verificar(tela.size() == 1 && tela[0][1] == "Varzea", "a tela reaberta deveria mostrar so a Varzea");
+
+    const Linhas pastos = consultarBanco(banco, SELECT_PASTOS);
+    verificarTelaIgualAoBanco(tela, pastos);
+    verificar(consultarBanco(banco, "SELECT 1 FROM pasto WHERE nome = 'Pasto Fundo'").empty(),
+              "o pasto removido continua na tabela pasto");
+    std::cout << "  cenario 3 (remover pasto): OK" << std::endl;
+}
+
+/**
+ * @brief Cenário 4: cadastro recusado.
+ *
+ * - DADO um banco novo e o Gestor da fazenda 1;
+ * - QUANDO ele tenta cadastrar um pasto com capacidade 0 e outro sem nome, e a tela
+ *   mostra a recusa nos dois, e o app é fechado e reaberto;
+ * - ENTÃO a consulta da tela vem vazia e a tabela @c pasto não tem nenhuma linha.
+ */
+void cenarioCadastroRecusado() {
+    const std::string banco = bancoNovo("cadastro_recusado");
+
+    Roteiro recusas;
+    recusas.passo("entrar como Gestor", entrarComoGestor())
+           .passo("escolher cadastrar pasto (2)", escolher(2))
+           .passo("preencher capacidade 0", preencherPasto("Pasto Zero", "Norte", 0))
+           .passo("ver a recusa da capacidade", responderMensagem("Recusado"))
+           .passo("escolher cadastrar pasto (2)", escolher(2))
+           .passo("preencher sem nome", preencherPasto("", "Norte", 50))
+           .passo("ver a recusa do nome", responderMensagem("Recusado"));
+    sair(recusas);
+    rodar(banco, recusas);
+
+    verificar(pastosNaGuiReaberta(banco).empty(), "a consulta reaberta deveria vir vazia");
+    verificar(consultarBanco(banco, "SELECT * FROM pasto").empty(), "a tabela pasto deveria estar vazia");
+    std::cout << "  cenario 4 (cadastro recusado): OK" << std::endl;
 }
 
 } // namespace
@@ -533,6 +676,9 @@ int main() {
 
     std::cout << "===== TESTE DE ACEITACAO: GUI QT COM PERSISTENCIA =====" << std::endl;
     cenarioCadastrarPasto();
+    cenarioEditarPasto();
+    cenarioRemoverPasto();
+    cenarioCadastroRecusado();
     std::cout << "  test_aceitacao_gui: OK" << std::endl;
     std::cout << "=======================================================" << std::endl;
     return 0;

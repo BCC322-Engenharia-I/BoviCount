@@ -25,10 +25,12 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 #include <sqlite3.h>
 #include <QApplication>
@@ -328,6 +330,85 @@ Roteiro::Tentativa escolherItem(const std::string& trecho) {
             }
         }
         falhar("a lista nao tem um item com \"" + trecho + "\"");
+    };
+}
+
+/**
+ * @brief Passo: preenche um formulário pelos nomes dos campos (texto e número) e confirma.
+ * @param objeto  Nome de objeto do diálogo.
+ * @param textos  Pares (nome do campo QLineEdit, texto).
+ * @param numeros Pares (nome do campo QSpinBox, valor).
+ * @return A tentativa do passo.
+ */
+Roteiro::Tentativa preencherFormulario(const char* objeto,
+                                       const std::vector<std::pair<const char*, std::string>>& textos,
+                                       const std::vector<std::pair<const char*, int>>& numeros) {
+    return [=]() {
+        QDialog* dialogo = modalChamado(objeto);
+        if (dialogo == nullptr) return false;
+        for (const auto& campo : textos) {
+            QLineEdit* linha = dialogo->findChild<QLineEdit*>(QString::fromLatin1(campo.first));
+            verificar(linha != nullptr, std::string("o formulario ") + objeto + " nao tem o campo " + campo.first);
+            linha->setText(QString::fromStdString(campo.second));
+        }
+        for (const auto& campo : numeros) {
+            QSpinBox* numero = dialogo->findChild<QSpinBox*>(QString::fromLatin1(campo.first));
+            verificar(numero != nullptr, std::string("o formulario ") + objeto + " nao tem o campo " + campo.first);
+            numero->setValue(campo.second);
+        }
+        dialogo->accept();
+        return true;
+    };
+}
+
+/**
+ * @brief Passo: no formulário de salvamento, escolhe o pasto pelo nome e o total confirmado.
+ * @param pasto      Parte do texto do pasto na lista ("[id] nome | localização").
+ * @param confirmado Total confirmado a informar.
+ * @return A tentativa do passo.
+ */
+Roteiro::Tentativa preencherSalvamento(const std::string& pasto, int confirmado) {
+    return [=]() {
+        QDialog* dialogo = modalChamado("dialogoSalvar");
+        if (dialogo == nullptr) return false;
+        QComboBox* lista = dialogo->findChild<QComboBox*>(QStringLiteral("pasto"));
+        verificar(lista != nullptr, "o formulario de salvamento nao trouxe a lista de pastos");
+        const int indice = lista->findText(QString::fromStdString(pasto), Qt::MatchContains);
+        verificar(indice >= 0, "a lista de salvamento nao tem o pasto " + pasto);
+        lista->setCurrentIndex(indice);
+        dialogo->findChild<QSpinBox*>(QStringLiteral("totalConfirmado"))->setValue(confirmado);
+        dialogo->accept();
+        return true;
+    };
+}
+
+/**
+ * @brief Passo: responde "Sim" à pergunta de confirmação do salvamento.
+ * @return A tentativa do passo.
+ */
+Roteiro::Tentativa confirmarSalvamento() {
+    return []() {
+        QMessageBox* caixa = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        if (caixa == nullptr) return false;
+        verificar(caixa->text() == QStringLiteral("Confirma o salvamento?"),
+                  "esperava a pergunta do salvamento, veio \"" + caixa->text().toStdString() + "\"");
+        caixa->button(QMessageBox::Yes)->click();
+        return true;
+    };
+}
+
+/**
+ * @brief Passo: guarda o texto da caixa de mensagem aberta e a fecha.
+ * @param destino Recebe o texto; deve viver até o roteiro terminar.
+ * @return A tentativa do passo.
+ */
+Roteiro::Tentativa lerMensagem(std::string& destino) {
+    return [&destino]() {
+        QMessageBox* caixa = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        if (caixa == nullptr) return false;
+        destino = caixa->text().toStdString();
+        caixa->accept();
+        return true;
     };
 }
 
@@ -665,6 +746,246 @@ void cenarioCadastroRecusado() {
     std::cout << "  cenario 4 (cadastro recusado): OK" << std::endl;
 }
 
+// ---------- Cenários de contagem e histórico ----------
+
+/**
+ * @brief Colunas da tabela @c registro na ordem e no formato da tela do histórico.
+ *
+ * A data é gravada como "AAAA-MM-DD hh:mm:ss" e a tela a mostra como "DD/MM/AAAA hh:mm:ss".
+ */
+const char* const SELECT_REGISTROS =
+    "SELECT id, strftime('%d/%m/%Y %H:%M:%S', data_hora), id_operador, id_pasto,"
+    " total_automatico, total_confirmado, caminho_imagem FROM registro ORDER BY id";
+
+/**
+ * @brief Pasta nova para as fotos do cenário, apagando a de uma execução anterior.
+ * @param cenario Nome do cenário.
+ * @return Caminho `bin/test_aceitacao_gui_fotos/<cenario>`, já criado e vazio.
+ */
+std::string pastaDeFotos(const std::string& cenario) {
+    const std::filesystem::path pasta = std::filesystem::path("bin") / "test_aceitacao_gui_fotos" / cenario;
+    std::filesystem::remove_all(pasta);
+    std::filesystem::create_directories(pasta);
+    return pasta.generic_string();
+}
+
+/**
+ * @brief Acrescenta ao roteiro a criação da foto de teste pela tela de contagem (opção 6).
+ * @param roteiro Roteiro a completar.
+ * @param caminho Arquivo PNG a criar.
+ */
+void criarFoto(Roteiro& roteiro, const std::string& caminho) {
+    roteiro.passo("escolher criar imagem de teste (6)", escolher(6))
+           .passo("preencher a imagem de teste",
+                  preencherFormulario("dialogoImagem", {{"nomeArquivo", caminho}}, {{"largura", 800}, {"altura", 600}}))
+           .passo("ver a imagem criada", responderMensagem("Arquivo '" + caminho + "' criado"));
+}
+
+/**
+ * @brief Acrescenta ao roteiro a contagem de uma foto (opção 7), aceita pelo serviço.
+ * @param roteiro Roteiro a completar.
+ * @param caminho Foto a contar.
+ * @param animais Animais que o motor simulado deve detectar.
+ */
+void contarFoto(Roteiro& roteiro, const std::string& caminho, int animais) {
+    roteiro.passo("escolher contar (7)", escolher(7))
+           .passo("preencher a contagem",
+                  preencherFormulario("dialogoContagem", {{"caminho", caminho}}, {{"quantidade", animais}}))
+           .passo("ver o resultado da analise", responderMensagem("Análise realizada."));
+}
+
+/**
+ * @brief Acrescenta ao roteiro o salvamento da última contagem (opção 8), com a confirmação.
+ * @param roteiro    Roteiro a completar.
+ * @param pasto      Nome do pasto a escolher.
+ * @param confirmado Total confirmado.
+ * @param resposta   Começo da mensagem esperada ao fim ("Registro" ou "Recusado").
+ */
+void salvarContagem(Roteiro& roteiro, const std::string& pasto, int confirmado, const std::string& resposta) {
+    roteiro.passo("escolher salvar (8)", escolher(8))
+           .passo("preencher o salvamento", preencherSalvamento(pasto, confirmado))
+           .passo("confirmar o salvamento", confirmarSalvamento())
+           .passo("ver a resposta do salvamento", responderMensagem(resposta));
+}
+
+/**
+ * @brief Acrescenta ao roteiro a consulta do histórico (opção 9) com o filtro padrão.
+ *
+ * O filtro padrão vai de 30 dias atrás até hoje, com todos os pastos e funcionários,
+ * e inclui as contagens que o cenário acabou de salvar.
+ *
+ * @param roteiro Roteiro a completar.
+ * @param tabela  Recebe as linhas da tabela de registros.
+ */
+void consultarHistorico(Roteiro& roteiro, Linhas& tabela) {
+    roteiro.passo("escolher consultar historico (9)", escolher(9))
+           .passo("confirmar o filtro padrao", preencherFormulario("dialogoFiltro", {}, {}))
+           .passo("ler a tabela de registros", lerTabela("janelaHistorico", "tabelaRegistros", tabela));
+}
+
+/**
+ * @brief Reabre o app, consulta o histórico como o Gestor e fecha de novo.
+ * @param banco Caminho do arquivo SQLite.
+ * @return As linhas da tabela de registros mostrada pela GUI reaberta.
+ */
+Linhas historicoNaGuiReaberta(const std::string& banco) {
+    Linhas tela;
+    Roteiro consulta;
+    consulta.passo("entrar como Gestor", entrarComoGestor());
+    consultarHistorico(consulta, tela);
+    sair(consulta);
+    rodar(banco, consulta);
+    return tela;
+}
+
+/**
+ * @brief Informa se um caminho termina com o sufixo dado.
+ * @param texto  Caminho completo.
+ * @param sufixo Fim esperado.
+ * @return @c true se @p texto termina com @p sufixo.
+ */
+bool terminaCom(const std::string& texto, const std::string& sufixo) {
+    return texto.size() >= sufixo.size() && texto.compare(texto.size() - sufixo.size(), sufixo.size(), sufixo) == 0;
+}
+
+/**
+ * @brief Cenário 5: contar e salvar.
+ *
+ * - DADO o pasto "Pasto Fundo" (200) cadastrado pela tela;
+ * - QUANDO o Gestor cria a foto de teste pela tela de contagem, conta 12 animais, salva
+ *   com 11 confirmados e o app é fechado e reaberto;
+ * - ENTÃO o registro aparece na consulta do histórico e na tabela @c registro, com os
+ *   mesmos valores; o caminho gravado é o da imagem marcada (@c <foto>_marcada.png),
+ *   e esse arquivo existe em disco.
+ */
+void cenarioContarESalvar() {
+    const std::string banco = bancoNovo("contar_e_salvar");
+    const std::string foto = pastaDeFotos("contar_e_salvar") + "/pasto_fundo.png";
+
+    Roteiro contagem;
+    contagem.passo("entrar como Gestor", entrarComoGestor());
+    cadastrarPasto(contagem, "Pasto Fundo", "Divisa Norte", 200);
+    criarFoto(contagem, foto);
+    contarFoto(contagem, foto, 12);
+    salvarContagem(contagem, "Pasto Fundo", 11, "Registro 1 salvo: calculado 12, confirmado 11.");
+    sair(contagem);
+    rodar(banco, contagem);
+
+    const Linhas tela = historicoNaGuiReaberta(banco);
+    verificar(tela.size() == 1, "o historico reaberto deveria mostrar 1 registro");
+    const Linhas registros = consultarBanco(banco, SELECT_REGISTROS);
+    verificar(tela == registros, "o historico da tela reaberta difere da tabela registro");
+
+    const std::vector<std::string>& registro = registros[0];
+    verificar(registro[2] == "1" && registro[3] == "1", "o registro deveria ser do operador 1 no pasto 1");
+    verificar(registro[4] == "12" && registro[5] == "11", "o registro deveria ter 12 calculados e 11 confirmados");
+    verificar(terminaCom(registro[6], "pasto_fundo_marcada.png"),
+              "o caminho gravado deveria ser o da imagem marcada, veio " + registro[6]);
+    verificar(std::filesystem::is_regular_file(std::filesystem::u8path(registro[6])),
+              "a imagem marcada nao existe em disco: " + registro[6]);
+    std::cout << "  cenario 5 (contar e salvar): OK" << std::endl;
+}
+
+/**
+ * @brief Cenário 6: salvamento recusado pela RegraTotalAteCapacidade.
+ *
+ * - DADO o pasto "Piquete" com capacidade 10 e uma contagem de 12 animais;
+ * - QUANDO o Gestor tenta salvar com 12 confirmados (acima da capacidade), a tela
+ *   mostra a recusa e o app é fechado e reaberto;
+ * - ENTÃO o histórico da tela vem vazio e a tabela @c registro não tem nenhuma linha.
+ *
+ * A imagem marcada é gerada antes do salvamento, então o arquivo fica no disco mesmo
+ * com a recusa; o cenário não confere esse arquivo.
+ */
+void cenarioSalvamentoRecusado() {
+    const std::string banco = bancoNovo("salvamento_recusado");
+    const std::string foto = pastaDeFotos("salvamento_recusado") + "/piquete.png";
+
+    Roteiro recusa;
+    recusa.passo("entrar como Gestor", entrarComoGestor());
+    cadastrarPasto(recusa, "Piquete", "Sede", 10);
+    criarFoto(recusa, foto);
+    contarFoto(recusa, foto, 12);
+    salvarContagem(recusa, "Piquete", 12, "Recusado");
+    sair(recusa);
+    rodar(banco, recusa);
+
+    verificar(historicoNaGuiReaberta(banco).empty(), "o historico reaberto deveria vir vazio");
+    verificar(consultarBanco(banco, "SELECT * FROM registro").empty(), "a tabela registro deveria estar vazia");
+    std::cout << "  cenario 6 (salvamento recusado pela capacidade): OK" << std::endl;
+}
+
+/**
+ * @brief Taxa de erro calculada direto das linhas da tabela @c registro.
+ *
+ * É a média, entre os registros com confirmado diferente de zero, de
+ * |calculado - confirmado| / confirmado * 100, como definido nos requisitos.
+ *
+ * @param banco Caminho do arquivo SQLite.
+ * @return A taxa em porcentagem.
+ */
+double taxaDeErroNoBanco(const std::string& banco) {
+    const Linhas totais = consultarBanco(banco, "SELECT total_automatico, total_confirmado FROM registro");
+    double soma = 0.0;
+    int usados = 0;
+    for (const std::vector<std::string>& linha : totais) {
+        const int calculado = std::stoi(linha[0]);
+        const int confirmado = std::stoi(linha[1]);
+        if (confirmado == 0) continue;
+        const int diferenca = calculado > confirmado ? calculado - confirmado : confirmado - calculado;
+        soma += static_cast<double>(diferenca) / confirmado * 100.0;
+        ++usados;
+    }
+    verificar(usados > 0, "nao ha registros com confirmado para calcular a taxa");
+    return soma / usados;
+}
+
+/**
+ * @brief Cenário 7: consulta e taxa de erro depois de reabrir.
+ *
+ * - DADO duas contagens salvas pela tela no pasto "Pasto Fundo": 12 calculados com 10
+ *   confirmados e 8 calculados com 8 confirmados;
+ * - QUANDO o app é fechado e reaberto e o Gestor consulta o histórico e a taxa de erro;
+ * - ENTÃO a tabela da tela é igual à tabela @c registro, e a taxa mostrada (10%) é a
+ *   calculada direto das linhas do arquivo.
+ */
+void cenarioConsultaETaxaDeErro() {
+    const std::string banco = bancoNovo("consulta_e_erro");
+    const std::string foto = pastaDeFotos("consulta_e_erro") + "/pasto_fundo.png";
+
+    Roteiro contagens;
+    contagens.passo("entrar como Gestor", entrarComoGestor());
+    cadastrarPasto(contagens, "Pasto Fundo", "Divisa Norte", 200);
+    criarFoto(contagens, foto);
+    contarFoto(contagens, foto, 12);
+    salvarContagem(contagens, "Pasto Fundo", 10, "Registro 1 salvo");
+    contarFoto(contagens, foto, 8);
+    salvarContagem(contagens, "Pasto Fundo", 8, "Registro 2 salvo");
+    sair(contagens);
+    rodar(banco, contagens);
+
+    Linhas tela;
+    std::string mensagemErro;
+    Roteiro consulta;
+    consulta.passo("entrar como Gestor", entrarComoGestor());
+    consultarHistorico(consulta, tela);
+    consulta.passo("escolher taxa de erro (10)", escolher(10))
+            .passo("confirmar o filtro padrao", preencherFormulario("dialogoFiltro", {}, {}))
+            .passo("ler a taxa de erro", lerMensagem(mensagemErro));
+    sair(consulta);
+    rodar(banco, consulta);
+
+    verificar(tela.size() == 2, "o historico reaberto deveria mostrar 2 registros");
+    verificar(tela == consultarBanco(banco, SELECT_REGISTROS), "o historico da tela reaberta difere da tabela registro");
+
+    const double taxa = taxaDeErroNoBanco(banco);
+    verificar(taxa == 10.0, "a taxa calculada do banco deveria ser 10%");
+    const std::string esperada = QStringLiteral("Erro médio da contagem: %1%").arg(taxa).toStdString();
+    verificar(mensagemErro == esperada,
+              "a taxa da tela (\"" + mensagemErro + "\") difere da do banco (\"" + esperada + "\")");
+    std::cout << "  cenario 7 (consulta e taxa de erro depois de reabrir): OK" << std::endl;
+}
+
 } // namespace
 
 /**
@@ -679,6 +1000,9 @@ int main() {
     cenarioEditarPasto();
     cenarioRemoverPasto();
     cenarioCadastroRecusado();
+    cenarioContarESalvar();
+    cenarioSalvamentoRecusado();
+    cenarioConsultaETaxaDeErro();
     std::cout << "  test_aceitacao_gui: OK" << std::endl;
     std::cout << "=======================================================" << std::endl;
     return 0;

@@ -8,4 +8,4 @@ id | id_propriedade | nome | localizacao | capacidade | com_contagem
 
 Tabela registro (1 linha(s)):
 id | id_propriedade | data_hora | id_operador | id_pasto | total_automatico | total_confirmado | caminho_imagem
-1 | 1 | 2026-12-12 15:15:24 | 1 | 1 | 12 | 11 | bin/test_aceitacao_gui_fotos/contar_e_salvar\pasto_fundo_marcada.png
+1 | 1 | 2026-12-12 15:27:23 | 1 | 1 | 12 | 11 | bin/test_aceitacao_gui_fotos/contar_e_salvar\pasto_fundo_marcada.png

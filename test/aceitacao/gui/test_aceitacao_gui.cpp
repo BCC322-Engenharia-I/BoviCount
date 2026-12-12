@@ -53,7 +53,18 @@
 #include "usuario/Sessao.hpp"
 #include "usuario/Usuario.hpp"
 
-namespace {
+/**
+ * @namespace aceitacao_gui
+ * @brief Apoio e cenários do teste de aceitação sobre a GUI Qt (test_aceitacao_gui.cpp).
+ *
+ * Reúne a montagem do app (AppMontado, abrir(), fechar(), rodar()), o roteiro das telas
+ * (Roteiro e os passos, como entrar(), escolher() e preencherPasto()), a verificação direta
+ * no arquivo (consultarBanco()), as evidências (pastaDeEvidencias(), capturar(),
+ * gravarBanco()) e os sete cenários DADO/QUANDO/ENTÃO (cenarioCadastrarPasto() a
+ * cenarioConsultaETaxaDeErro()). O nome próprio evita conflito com o Roteiro do teste
+ * funcional e deixa tudo visível na documentação.
+ */
+namespace aceitacao_gui {
 
 /** @brief Linhas de uma consulta ou de uma tabela da tela: cada linha é uma lista de textos. */
 typedef std::vector<std::vector<std::string>> Linhas;
@@ -271,7 +282,7 @@ Roteiro::Tentativa entrar(int papel, int id, int fazenda) {
  * Toda opção do menu abre um diálogo em seguida, então o passo seguinte nunca
  * confunde o menu de agora com o da próxima escolha.
  *
- * @param opcao Número da opção (botão @c opcao<n>).
+ * @param opcao Número da opção (botão `opcao<n>`).
  * @return A tentativa do passo.
  */
 Roteiro::Tentativa escolher(int opcao) {
@@ -969,7 +980,7 @@ bool terminaCom(const std::string& texto, const std::string& sufixo) {
  * - QUANDO o Gestor cria a foto de teste pela tela de contagem, conta 12 animais, salva
  *   com 11 confirmados e o app é fechado e reaberto;
  * - ENTÃO o registro aparece na consulta do histórico e na tabela @c registro, com os
- *   mesmos valores; o caminho gravado é o da imagem marcada (@c <foto>_marcada.png),
+ *   mesmos valores; o caminho gravado é o da imagem marcada (nome da foto + @c _marcada.png),
  *   e esse arquivo existe em disco.
  *
  * Evidências em @c doc/evidencias/sprint8/cenario5_contar_e_salvar/, com uma cópia da
@@ -1130,7 +1141,7 @@ void cenarioConsultaETaxaDeErro() {
     std::cout << "  cenario 7 (consulta e taxa de erro depois de reabrir): OK" << std::endl;
 }
 
-} // namespace
+} // namespace aceitacao_gui
 
 /**
  * @brief Executa os cenários de aceitação sobre a GUI.
@@ -1140,13 +1151,13 @@ int main() {
     qputenv("QT_QPA_PLATFORM", "offscreen");  // as telas abrem sem monitor
 
     std::cout << "===== TESTE DE ACEITACAO: GUI QT COM PERSISTENCIA =====" << std::endl;
-    cenarioCadastrarPasto();
-    cenarioEditarPasto();
-    cenarioRemoverPasto();
-    cenarioCadastroRecusado();
-    cenarioContarESalvar();
-    cenarioSalvamentoRecusado();
-    cenarioConsultaETaxaDeErro();
+    aceitacao_gui::cenarioCadastrarPasto();
+    aceitacao_gui::cenarioEditarPasto();
+    aceitacao_gui::cenarioRemoverPasto();
+    aceitacao_gui::cenarioCadastroRecusado();
+    aceitacao_gui::cenarioContarESalvar();
+    aceitacao_gui::cenarioSalvamentoRecusado();
+    aceitacao_gui::cenarioConsultaETaxaDeErro();
     std::cout << "  test_aceitacao_gui: OK" << std::endl;
     std::cout << "=======================================================" << std::endl;
     return 0;

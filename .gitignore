@@ -9,3 +9,4 @@ doc/*
 !doc/evidencias/
 !doc/evidencias/**
 !doc/evidencias/**/*.png
+!doc/padroes/

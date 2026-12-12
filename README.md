@@ -22,7 +22,7 @@ A especificação de requisitos descreve um sistema mais amplo, e a implementaç
 - **Interface gráfica Qt:** login, pastos, contagem e histórico em janelas e diálogos (Qt 6 Widgets). O mesmo programa também roda com o menu no terminal (`--console`).
 - **Camadas separadas por interfaces:** a interface (views e controladores), a lógica de negócio (serviços) e o acesso a dados (repositórios) se comunicam só por interfaces, e as dependências são injetadas pelo construtor.
 - **Componentes montados por fábricas:** `dataAccess`, `logicaNegocio` e `gui` são bibliotecas dinâmicas, cada uma com uma fábrica (Abstract Factory) criada por uma função de entrada `extern "C"`. O `main` só conhece as fábricas e escolhe a família de cada uma (repositórios SQLite, GUI Qt ou console).
-- **Regras próprias (inversão de controle):** a interface `Regra<T>` permite acrescentar validações em C++ sem mudar as bibliotecas, registrando-as nos serviços por `add()`. Há quatro pontos de extensão: cadastro e edição de pasto (`Regra<DadosPasto>`), salvamento (`Regra<DadosSalvamento>`), resultado da contagem (`Regra<Contagem>`) e consulta do histórico (`Regra<FiltroHistorico>`). O `app` registra a `RegraTotalAteCapacidade`, que recusa o total confirmado acima da capacidade do pasto (igual à capacidade é aceito). A aplicação exemplo [Fazenda X](#aplicação-exemplo-fazenda-x) registra regras nos outros pontos.
+- **Regras próprias (inversão de controle):** a interface `Regra<T>` permite acrescentar validações em C++ sem mudar as bibliotecas, registrando-as nos serviços por `add()`. Há quatro pontos de extensão: cadastro e edição de pasto (`Regra<DadosPasto>`), salvamento (`Regra<DadosSalvamento>`), resultado da contagem (`Regra<Contagem>`) e consulta do histórico (`Regra<FiltroHistorico>`). O `app` registra a `RegraTotalAteCapacidade`, que recusa o total confirmado acima da capacidade do pasto (igual à capacidade é aceito). A aplicação exemplo [Fazenda X](#aplicação-exemplo-fazenda-x) registra regras nos outros pontos. Várias regras do mesmo tipo podem ser agrupadas numa [`RegraComposta`](#regras-compostas-composite) e registradas com um único `add()`.
 
 ### Permissões
 
@@ -38,7 +38,6 @@ A especificação de requisitos descreve um sistema mais amplo, e a implementaç
 
 - **Não há reconhecimento de animais.** O motor é simulado: o usuário informa quantos animais ele deve "detectar".
 - **Não há autenticação.** O login apenas escolhe o papel, sem senha.
-- **A imagem com as marcações não é gerada.** O registro guarda o caminho da foto analisada.
 - **Não há** gestão de funcionários, notificações nem exportação em CSV ou PDF.
 
 ## Como compilar e executar
@@ -99,7 +98,7 @@ Para experimentar sem uma foto real, use a opção 6, que cria uma imagem PNG br
 
 ## Contagem compartilhada e imagem marcada
 
-`Contagem` usa o idioma **Handle-Body** com **Counted Object**: o objeto público guarda um `Handle<CorpoContagem>`, e o corpo, imutável, guarda a foto, as caixas e o tempo de processamento. `ObjetoContado` e `Handle<T>` ficam no `core` e podem ser reutilizados por qualquer classe. Copiar uma `Contagem` só compartilha o corpo e incrementa o contador. Como a interface só tem getters e o corpo não muda, não há copy-on-write. A interface pública de `Contagem` não mudou.
+`Contagem` usa o idioma **Handle-Body** com **Counted Object**: o objeto público guarda um `Handle<CorpoContagem>`, e o corpo, imutável, guarda a foto, as caixas e o tempo de processamento. O `CorpoContagem` é um cabeçalho interno (`logicaNegocio/src/contagem/`), fora dos cabeçalhos públicos, então o `app` e a Fazenda X só conhecem o handle. `ObjetoContado` e `Handle<T>` ficam no `core` e podem ser reutilizados por qualquer classe. Copiar uma `Contagem` só compartilha o corpo e incrementa o contador. Como a interface só tem getters e o corpo não muda, não há copy-on-write. A interface pública de `Contagem` não mudou.
 
 O `GeradorImagemPng` cria PNGs brancos completos com `QImage`. Ao salvar no histórico, o `ControladorHistorico` usa o `IMarcadorImagem`; a implementação `MarcadorImagemQt` abre a foto, desenha um retângulo por caixa com `QPainter` e grava `<nome>_marcada.png` ao lado da original. O `Registro` passa a guardar o caminho da imagem marcada. A operação usa só o Qt Gui (sem `QApplication`), então também funciona no modo console. Se a marcação falhar, a view avisa e nada é salvo.
 
@@ -110,10 +109,11 @@ A Fazenda X (`exemplos/fazendaX/`) é um segundo executável, ligado às mesmas 
 | Regra | Ponto de extensão | O que faz |
 |---|---|---|
 | `RegraCapacidadeMaximaPasto` | `Regra<DadosPasto>` | recusa pasto com capacidade acima de 500 animais |
+| `RegraNomeMinimoPasto` | `Regra<DadosPasto>` | recusa pasto cujo nome tem menos de 3 letras |
 | `RegraContagemComAnimais` | `Regra<Contagem>` | recusa contagem com 0 animais |
 | `RegraPeriodoMaximoConsulta` | `Regra<FiltroHistorico>` | recusa consulta do histórico com período acima de 90 dias |
 
-A `RegraTotalAteCapacidade` do `app` continua registrada.
+As duas regras de pasto ficam agrupadas numa `RegraComposta<DadosPasto>`, registrada com um único `add()` (veja [Regras compostas](#regras-compostas-composite)). A `RegraTotalAteCapacidade` do `app` continua registrada.
 
 ```bash
 make compile-fazendax       # compila só a Fazenda X, ligada às bibliotecas já geradas
@@ -122,6 +122,21 @@ make run-fazendax-console   # abre com o menu no terminal
 ```
 
 Ela aceita o mesmo argumento `--console` e a mesma variável `BOVICOUNT_DB` do `app`.
+
+## Regras compostas (Composite)
+
+A `RegraComposta<T>` (`core/include/core/RegraComposta.hpp`) aplica o padrão **Composite** às regras: ela é uma `Regra<T>` e também guarda outras `Regra<T>`, que podem ser regras simples ou outros compostos. O `allows()` só aceita se todas as filhas aceitarem, e um composto vazio aceita tudo. Como o grupo também é uma regra, o serviço o recebe pelo mesmo `add()` e não precisa saber se recebeu uma regra simples ou um grupo.
+
+```cpp
+RegraCapacidadeMaximaPasto regraCapacidade;
+RegraNomeMinimoPasto regraNome;
+RegraComposta<DadosPasto> regrasPasto;
+regrasPasto.add(regraCapacidade);
+regrasPasto.add(regraNome);
+servicoPastos->add(regrasPasto);  // o grupo entra como uma regra só
+```
+
+Assim como os serviços, o composto guarda só ponteiros: as regras filhas devem viver mais que ele. A explicação completa, com o problema que o padrão resolve, a estrutura (componente, folhas e composto), o diagrama de classes e onde ele aparece no projeto, está em [`doc/padroes/COMPOSITE.md`](doc/padroes/COMPOSITE.md).
 
 ## Testes
 
@@ -133,9 +148,9 @@ Compila e executa todos os testes. Se algum falhar, a execução é interrompida
 
 | Nível | O que cobre |
 |---|---|
-| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`, `ObjetoContado`, `Handle`), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), regra de salvamento, repositórios em memória, mapeadores SQLite e fábrica de repositórios (com banco temporário), serviços com dependências injetadas, fábrica de serviços, controladores da GUI com serviços e views simulados, fábricas de GUI, telas Qt (sem monitor) e marcador de imagem (Qt Gui, sem `QApplication`) |
-| Aceitação | pastos, histórico e contagem (um arquivo por serviço) |
-| Funcionais | executam `bin/app --console` (e `bin/fazendaX --console`) pela entrada padrão, como um usuário faria, com um banco temporário por cenário. Incluem a persistência (cadastrar, fechar, reabrir e encontrar o pasto) e as regras da Fazenda X |
+| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`, `RegraComposta`, `ObjetoContado`, `Handle`), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), regra de salvamento, repositórios em memória, mapeadores SQLite e fábrica de repositórios (com banco temporário), serviços com dependências injetadas, fábrica de serviços, controladores da GUI com serviços e views simulados, fábricas de GUI, telas Qt (sem monitor) e marcador de imagem (Qt Gui, sem `QApplication`) |
+| Aceitação | pastos, histórico e contagem (um arquivo por serviço) e [aceitação sobre a GUI Qt](#aceitação-sobre-a-gui-e-evidências), que fecha e reabre o app e confere o arquivo SQLite |
+| Funcionais | executam `bin/app --console` (e `bin/fazendaX --console`) pela entrada padrão, como um usuário faria, com um banco temporário por cenário. Incluem a persistência (cadastrar, fechar, reabrir e encontrar o pasto) e as regras da Fazenda X, inclusive a regra composta de pasto |
 
 Também é possível rodar por partes:
 
@@ -154,6 +169,7 @@ make compile-test-aceitacao          && make run-test-aceitacao          # todos
 make compile-test-pasto              && make run-test-pasto              # aceitacao de pasto
 make compile-test-historico          && make run-test-historico          # aceitacao de historico
 make compile-test-contagem           && make run-test-contagem           # aceitacao de contagem
+make compile-test-aceitacao-gui      && make run-test-aceitacao-gui      # aceitacao sobre a GUI Qt, sem monitor
 
 # funcional
 make compile-test-funcional          && make run-test-funcional          # funcional
@@ -164,10 +180,42 @@ make compile-gui-qt-demo             && make run-gui-qt-demo-fumaca      # perco
 
 A integração contínua (GitHub Actions) compila as bibliotecas, o `app` e a Fazenda X e roda esses testes a cada push e pull request, em dois jobs: Ubuntu (`.so`) e Windows com MSYS2 (`.dll`).
 
+### Aceitação sobre a GUI e evidências
+
+O `test/aceitacao/gui/test_aceitacao_gui.cpp` monta o app como o `main`, pelas três funções de entrada, com a GUI Qt e um banco SQLite temporário em `bin/`. Ele dirige as telas sozinho, preenchendo os diálogos pelos nomes dos campos, e roda sem monitor (`QT_QPA_PLATFORM=offscreen`). Cada cenário tem três fases:
+
+1. **Execução:** a ação pela GUI, até sair pelo menu.
+2. **Fechar e reabrir:** destrói tudo o que a montagem criou, inclusive o `QApplication`, e monta o app de novo sobre o mesmo arquivo.
+3. **Verificação:** pela consulta na GUI reaberta e direto no arquivo `.db`, pela API do `sqlite3`, sem os mapeadores, nas tabelas `pasto` e `registro`.
+
+| Cenário | Verifica depois de reabrir |
+|---|---|
+| 1. Cadastrar pasto | o pasto está na tela e na tabela `pasto` |
+| 2. Editar pasto | os dados novos estão na tela e no banco, com o mesmo id |
+| 3. Remover pasto | o pasto removido não está nem na tela nem no banco |
+| 4. Cadastro recusado | nenhuma linha em `pasto` |
+| 5. Contar e salvar | o registro está na consulta e em `registro`; o caminho gravado é o da `_marcada.png`, e o arquivo existe |
+| 6. Salvamento recusado (`RegraTotalAteCapacidade`) | nenhuma linha em `registro` |
+| 7. Consulta e taxa de erro | o histórico e a taxa mostrados na GUI batem com os calculados do banco |
+
+```bash
+make compile-test-aceitacao-gui && make run-test-aceitacao-gui
+```
+
+Os dois alvos também fazem parte de `compile-test-aceitacao` e `run-test-aceitacao`, então entram no `make test-all` e nos dois jobs do CI.
+
+**Evidências:** cada execução regrava `doc/evidencias/sprint8/<cenario>/` com:
+
+- `banco.txt`: o caminho do banco e o conteúdo das tabelas `pasto` e `registro` depois de reabrir;
+- `antes.png` e `depois.png`: a mesma consulta, capturada antes de fechar e depois de reabrir o app;
+- no cenário 5, a imagem marcada (`pasto_fundo_marcada.png`).
+
+As evidências versionadas são as de uma execução local no Windows. No CI elas são geradas e descartadas.
+
 ## Estrutura do projeto
 
 ```
-core/           Data, DataHora e os modelos de coleção, iterador, consulta e regra
+core/           Data, DataHora e os modelos de coleção, iterador, consulta, regra, regra composta e handle
 dataAccess/     interfaces, repositórios em memória, mapeadores SQLite (pastos, histórico) e fábricas de repositórios
 logicaNegocio/  entidades, interfaces de serviço, serviços (usuário, pasto, contagem, histórico), regras e fábrica de serviços
 gui/            interfaces de view e de controlador, controladores, views de console e Qt e fábricas de GUI
@@ -177,8 +225,12 @@ exemplos/
 test/
   unit/         testes unitários por camada (core, dataAccess, logicaNegocio, gui)
   aceitacao/    testes por serviço
+    gui/        aceitação sobre a GUI Qt, com fechar, reabrir e conferir o SQLite
   func/         testes funcionais (caixa-preta sobre bin/app e bin/fazendaX)
   manual/       main de teste das telas Qt (gui_qt_demo)
+doc/
+  evidencias/   evidências da aceitação sobre a GUI (sprint8/<cenario>/)
+  padroes/      explicação dos padrões aplicados (COMPOSITE.md)
 ```
 
 Cada componente tem seus cabeçalhos em `<componente>/include` e a implementação em `<componente>/src`. Alguns módulos de `core/` existem só como cabeçalhos.
@@ -189,9 +241,11 @@ Cada componente tem seus cabeçalhos em `<componente>/include` e a implementaç�
 make docs
 ```
 
-Gera a documentação Doxygen em HTML. Requer o [Doxygen](https://www.doxygen.nl/) e o [Graphviz](https://graphviz.org/) (usado nos diagramas). Abra `doc/html/index.html` no navegador.
+Gera a documentação Doxygen em HTML. Requer o [Doxygen](https://www.doxygen.nl/) e o [Graphviz](https://graphviz.org/) (usado nos diagramas). Abra `doc/html/index.html` no navegador. A explicação do Composite (`doc/padroes/`) entra como uma página da documentação.
 
 ## Próximos passos
 
-- Testes de aceitação sobre a GUI, com evidência de persistência no arquivo SQLite.
-- (Bônus) Composite com `RegraComposta`, agrupando várias regras.
+- Motor de visão real (por exemplo, YOLO com OpenCV) no lugar do `MotorSimulado`, ligado pela mesma interface `MotorVisao`.
+- Gerar a imagem marcada só depois de o salvamento ser aceito. Hoje ela é gravada antes do `save()`, então fica no disco mesmo quando a regra recusa o salvamento.
+- Aplicar o Handle-Body também à `Imagem` quando ela passar a guardar os pixels, reaproveitando o `ObjetoContado` e o `Handle<T>` do `core`.
+- Autenticação com senha, gestão de funcionários, notificações e exportação do histórico em CSV ou PDF, previstas na especificação.

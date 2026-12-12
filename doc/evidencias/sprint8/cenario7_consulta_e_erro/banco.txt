@@ -1,0 +1,15 @@
+Evidencia de persistencia: cenario 7 (consulta e taxa de erro depois de reabrir)
+Gravada por test_aceitacao_gui depois de fechar e reabrir o app, lendo o arquivo pelo sqlite3.
+Banco SQLite: bin/test_aceitacao_gui_consulta_e_erro.db (relativo a raiz do projeto)
+
+Tabela pasto (1 linha(s)):
+id | id_propriedade | nome | localizacao | capacidade | com_contagem
+1 | 1 | Pasto Fundo | Divisa Norte | 200 | 1
+
+Tabela registro (2 linha(s)):
+id | id_propriedade | data_hora | id_operador | id_pasto | total_automatico | total_confirmado | caminho_imagem
+1 | 1 | 2026-12-12 14:46:14 | 1 | 1 | 12 | 10 | bin/test_aceitacao_gui_fotos/consulta_e_erro\pasto_fundo_marcada.png
+2 | 1 | 2026-12-12 14:46:14 | 1 | 1 | 8 | 8 | bin/test_aceitacao_gui_fotos/consulta_e_erro\pasto_fundo_marcada.png
+
+Taxa de erro mostrada pela GUI reaberta: Erro médio da contagem: 10%
+Taxa calculada das linhas da tabela registro: 10%

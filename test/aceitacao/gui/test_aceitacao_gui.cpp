@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -97,11 +98,12 @@ std::string bancoNovo(const std::string& cenario) {
  *
  * Abre o arquivo só para leitura, então não cria um banco se ele não existir.
  *
- * @param banco Caminho do arquivo SQLite.
- * @param sql   Consulta a executar.
+ * @param banco       Caminho do arquivo SQLite.
+ * @param sql         Consulta a executar.
+ * @param comCabecalho Se @c true, a primeira linha devolvida traz os nomes das colunas.
  * @return As linhas devolvidas, com cada coluna em texto (NULL vira texto vazio).
  */
-Linhas consultarBanco(const std::string& banco, const std::string& sql) {
+Linhas consultarBanco(const std::string& banco, const std::string& sql, bool comCabecalho = false) {
     sqlite3* conexao = nullptr;
     if (sqlite3_open_v2(banco.c_str(), &conexao, SQLITE_OPEN_READONLY, nullptr) != SQLITE_OK) {
         sqlite3_close(conexao);
@@ -114,6 +116,13 @@ Linhas consultarBanco(const std::string& banco, const std::string& sql) {
         falhar("SQL invalido (" + erro + "): " + sql);
     }
     Linhas linhas;
+    if (comCabecalho) {
+        std::vector<std::string> nomes;
+        for (int coluna = 0; coluna < sqlite3_column_count(comando); ++coluna) {
+            nomes.push_back(sqlite3_column_name(comando, coluna));
+        }
+        linhas.push_back(nomes);
+    }
     while (sqlite3_step(comando) == SQLITE_ROW) {
         std::vector<std::string> linha;
         for (int coluna = 0; coluna < sqlite3_column_count(comando); ++coluna) {
@@ -467,6 +476,67 @@ void sair(Roteiro& roteiro) {
            .passo("fechar a despedida", responderMensagem("Até logo!"));
 }
 
+// ---------- Evidências ----------
+
+/**
+ * @brief Pasta nova para as evidências do cenário, apagando a de uma execução anterior.
+ *
+ * As evidências ficam versionadas em @c doc/evidencias/sprint8/ e são regravadas a cada
+ * execução; no CI elas são geradas e descartadas.
+ *
+ * @param cenario Nome da pasta do cenário (ex.: "cenario1_cadastrar_pasto").
+ * @return Caminho `doc/evidencias/sprint8/<cenario>`, já criado e vazio.
+ */
+std::string pastaDeEvidencias(const std::string& cenario) {
+    const std::filesystem::path pasta = std::filesystem::path("doc") / "evidencias" / "sprint8" / cenario;
+    std::filesystem::remove_all(pasta);
+    std::filesystem::create_directories(pasta);
+    return pasta.generic_string();
+}
+
+/**
+ * @brief Passo: salva a imagem de uma janela visível (QWidget::grab()) num arquivo PNG.
+ * @param janela  Nome de objeto da janela.
+ * @param arquivo Caminho do PNG a gravar.
+ * @return A tentativa do passo.
+ */
+Roteiro::Tentativa capturar(const char* janela, const std::string& arquivo) {
+    return [janela, arquivo]() {
+        QWidget* aberta = janelaVisivel(janela);
+        if (QApplication::activeModalWidget() != nullptr || aberta == nullptr) return false;
+        verificar(aberta->grab().save(QString::fromStdString(arquivo), "PNG"), "nao gravou a evidencia " + arquivo);
+        return true;
+    };
+}
+
+/**
+ * @brief Grava em @c banco.txt o caminho do banco e o conteúdo das tabelas @c pasto e @c registro.
+ *
+ * É lido direto do arquivo pelo sqlite3, depois de o app ser fechado e reaberto. O
+ * caminho é o relativo à raiz do projeto, para o arquivo não mudar de uma máquina para outra.
+ *
+ * @param banco     Caminho do arquivo SQLite.
+ * @param pasta     Pasta de evidências do cenário.
+ * @param descricao Descrição do cenário, na primeira linha.
+ */
+void gravarBanco(const std::string& banco, const std::string& pasta, const std::string& descricao) {
+    std::ofstream saida(std::filesystem::path(pasta) / "banco.txt", std::ios::binary);
+    verificar(static_cast<bool>(saida), "nao criou " + pasta + "/banco.txt");
+    saida << "Evidencia de persistencia: " << descricao << "\n"
+          << "Gravada por test_aceitacao_gui depois de fechar e reabrir o app, lendo o arquivo pelo sqlite3.\n"
+          << "Banco SQLite: " << banco << " (relativo a raiz do projeto)\n";
+    for (const char* tabela : {"pasto", "registro"}) {
+        const Linhas linhas = consultarBanco(banco, std::string("SELECT * FROM ") + tabela + " ORDER BY id", true);
+        saida << "\nTabela " << tabela << " (" << linhas.size() - 1 << " linha(s)):\n";
+        for (const std::vector<std::string>& linha : linhas) {
+            for (std::size_t coluna = 0; coluna < linha.size(); ++coluna) {
+                saida << (coluna == 0 ? "" : " | ") << linha[coluna];
+            }
+            saida << "\n";
+        }
+    }
+}
+
 // ---------- Montagem do app ----------
 
 /**
@@ -597,23 +667,26 @@ void cadastrarPasto(Roteiro& roteiro, const std::string& nome, const std::string
  * @brief Acrescenta ao roteiro a consulta de todos os pastos, guardando a tabela da tela.
  * @param roteiro Roteiro a completar.
  * @param tabela  Recebe as linhas da tabela de pastos.
+ * @param imagem  Se não for vazio, PNG onde gravar a janela da consulta (evidência).
  */
-void consultarPastos(Roteiro& roteiro, Linhas& tabela) {
+void consultarPastos(Roteiro& roteiro, Linhas& tabela, const std::string& imagem = "") {
     roteiro.passo("escolher consultar pastos (3)", escolher(3))
            .passo("confirmar a busca vazia", confirmarEntrada())
            .passo("ler a tabela de pastos", lerTabela("janelaPastos", "tabelaPastos", tabela));
+    if (!imagem.empty()) roteiro.passo("capturar a janela de pastos", capturar("janelaPastos", imagem));
 }
 
 /**
- * @brief Reabre o app, consulta todos os pastos como o Gestor e fecha de novo.
- * @param banco Caminho do arquivo SQLite.
+ * @brief Reabre o app, consulta todos os pastos como o Gestor, grava @c depois.png e fecha de novo.
+ * @param banco     Caminho do arquivo SQLite.
+ * @param evidencia Pasta de evidências do cenário.
  * @return As linhas da tabela de pastos mostrada pela GUI reaberta.
  */
-Linhas pastosNaGuiReaberta(const std::string& banco) {
+Linhas pastosNaGuiReaberta(const std::string& banco, const std::string& evidencia) {
     Linhas tela;
     Roteiro consulta;
     consulta.passo("entrar como Gestor", entrarComoGestor());
-    consultarPastos(consulta, tela);
+    consultarPastos(consulta, tela, evidencia + "/depois.png");
     sair(consulta);
     rodar(banco, consulta);
     return tela;
@@ -632,22 +705,37 @@ void verificarTelaIgualAoBanco(const Linhas& tela, const Linhas& banco) {
 }
 
 /**
+ * @brief Confere que a consulta feita antes de fechar é igual à feita depois de reabrir.
+ * @param antes  Tabela da tela antes de fechar o app.
+ * @param depois Tabela da tela depois de reabrir o app.
+ */
+void verificarAntesIgualDepois(const Linhas& antes, const Linhas& depois) {
+    verificar(antes == depois, "a tela antes de fechar difere da tela depois de reabrir");
+}
+
+/**
  * @brief Cenário 1: cadastrar pasto.
  *
  * - DADO um banco novo e o Gestor da fazenda 1;
  * - QUANDO ele cadastra "Pasto Fundo" pela tela e o app é fechado e reaberto;
  * - ENTÃO o pasto aparece na consulta da tela e na tabela @c pasto do arquivo, na fazenda 1.
+ *
+ * Evidências em @c doc/evidencias/sprint8/cenario1_cadastrar_pasto/.
  */
 void cenarioCadastrarPasto() {
     const std::string banco = bancoNovo("cadastrar_pasto");
+    const std::string evidencia = pastaDeEvidencias("cenario1_cadastrar_pasto");
 
+    Linhas antes;
     Roteiro cadastro;
     cadastro.passo("entrar como Gestor", entrarComoGestor());
     cadastrarPasto(cadastro, "Pasto Fundo", "Divisa Norte", 200);
+    consultarPastos(cadastro, antes, evidencia + "/antes.png");
     sair(cadastro);
     rodar(banco, cadastro);
 
-    const Linhas tela = pastosNaGuiReaberta(banco);
+    const Linhas tela = pastosNaGuiReaberta(banco, evidencia);
+    verificarAntesIgualDepois(antes, tela);
     verificar(tela.size() == 1, "a consulta reaberta deveria mostrar 1 pasto");
     verificar(tela[0][1] == "Pasto Fundo" && tela[0][2] == "Divisa Norte" && tela[0][3] == "200",
               "a tela reaberta mostra outro pasto");
@@ -655,6 +743,7 @@ void cenarioCadastrarPasto() {
     verificarTelaIgualAoBanco(tela, consultarBanco(banco, SELECT_PASTOS));
     const Linhas fazenda = consultarBanco(banco, "SELECT id_propriedade FROM pasto");
     verificar(fazenda[0][0] == "1", "o pasto deveria ser da fazenda 1");
+    gravarBanco(banco, evidencia, "cenario 1 (cadastrar pasto)");
     std::cout << "  cenario 1 (cadastrar pasto): OK" << std::endl;
 }
 
@@ -664,10 +753,14 @@ void cenarioCadastrarPasto() {
  * - DADO o pasto "Varzea" (Sul, 80) cadastrado pela tela;
  * - QUANDO o Gestor o edita para "Varzea Grande" (Sul Leste, 90) e o app é fechado e reaberto;
  * - ENTÃO a tela e a tabela @c pasto mostram só os dados novos, com o mesmo id.
+ *
+ * Evidências em @c doc/evidencias/sprint8/cenario2_editar_pasto/.
  */
 void cenarioEditarPasto() {
     const std::string banco = bancoNovo("editar_pasto");
+    const std::string evidencia = pastaDeEvidencias("cenario2_editar_pasto");
 
+    Linhas antes;
     Roteiro edicao;
     edicao.passo("entrar como Gestor", entrarComoGestor());
     cadastrarPasto(edicao, "Varzea", "Sul", 80);
@@ -675,10 +768,12 @@ void cenarioEditarPasto() {
           .passo("escolher o pasto Varzea", escolherItem("Varzea"))
           .passo("preencher os dados novos", preencherPasto("Varzea Grande", "Sul Leste", 90))
           .passo("confirmar a edicao", responderMensagem("Operação realizada."));
+    consultarPastos(edicao, antes, evidencia + "/antes.png");
     sair(edicao);
     rodar(banco, edicao);
 
-    const Linhas tela = pastosNaGuiReaberta(banco);
+    const Linhas tela = pastosNaGuiReaberta(banco, evidencia);
+    verificarAntesIgualDepois(antes, tela);
     verificar(tela.size() == 1, "a consulta reaberta deveria mostrar 1 pasto");
     verificar(tela[0][1] == "Varzea Grande" && tela[0][2] == "Sul Leste" && tela[0][3] == "90",
               "a tela reaberta nao mostra os dados editados");
@@ -686,6 +781,7 @@ void cenarioEditarPasto() {
     const Linhas pastos = consultarBanco(banco, SELECT_PASTOS);
     verificarTelaIgualAoBanco(tela, pastos);
     verificar(pastos[0][0] == "1", "a edicao deveria manter o id 1, sem criar outra linha");
+    gravarBanco(banco, evidencia, "cenario 2 (editar pasto)");
     std::cout << "  cenario 2 (editar pasto): OK" << std::endl;
 }
 
@@ -695,10 +791,14 @@ void cenarioEditarPasto() {
  * - DADO os pastos "Pasto Fundo" e "Varzea" cadastrados pela tela;
  * - QUANDO o Gestor remove "Pasto Fundo" e o app é fechado e reaberto;
  * - ENTÃO ele não aparece nem na tela nem na tabela @c pasto, e "Varzea" continua nas duas.
+ *
+ * Evidências em @c doc/evidencias/sprint8/cenario3_remover_pasto/.
  */
 void cenarioRemoverPasto() {
     const std::string banco = bancoNovo("remover_pasto");
+    const std::string evidencia = pastaDeEvidencias("cenario3_remover_pasto");
 
+    Linhas antes;
     Roteiro remocao;
     remocao.passo("entrar como Gestor", entrarComoGestor());
     cadastrarPasto(remocao, "Pasto Fundo", "Divisa Norte", 200);
@@ -706,16 +806,19 @@ void cenarioRemoverPasto() {
     remocao.passo("escolher remover pasto (5)", escolher(5))
            .passo("escolher o Pasto Fundo", escolherItem("Pasto Fundo"))
            .passo("confirmar a remocao", responderMensagem("Operação realizada."));
+    consultarPastos(remocao, antes, evidencia + "/antes.png");
     sair(remocao);
     rodar(banco, remocao);
 
-    const Linhas tela = pastosNaGuiReaberta(banco);
+    const Linhas tela = pastosNaGuiReaberta(banco, evidencia);
+    verificarAntesIgualDepois(antes, tela);
     verificar(tela.size() == 1 && tela[0][1] == "Varzea", "a tela reaberta deveria mostrar so a Varzea");
 
     const Linhas pastos = consultarBanco(banco, SELECT_PASTOS);
     verificarTelaIgualAoBanco(tela, pastos);
     verificar(consultarBanco(banco, "SELECT 1 FROM pasto WHERE nome = 'Pasto Fundo'").empty(),
               "o pasto removido continua na tabela pasto");
+    gravarBanco(banco, evidencia, "cenario 3 (remover pasto)");
     std::cout << "  cenario 3 (remover pasto): OK" << std::endl;
 }
 
@@ -726,10 +829,14 @@ void cenarioRemoverPasto() {
  * - QUANDO ele tenta cadastrar um pasto com capacidade 0 e outro sem nome, e a tela
  *   mostra a recusa nos dois, e o app é fechado e reaberto;
  * - ENTÃO a consulta da tela vem vazia e a tabela @c pasto não tem nenhuma linha.
+ *
+ * Evidências em @c doc/evidencias/sprint8/cenario4_cadastro_recusado/.
  */
 void cenarioCadastroRecusado() {
     const std::string banco = bancoNovo("cadastro_recusado");
+    const std::string evidencia = pastaDeEvidencias("cenario4_cadastro_recusado");
 
+    Linhas antes;
     Roteiro recusas;
     recusas.passo("entrar como Gestor", entrarComoGestor())
            .passo("escolher cadastrar pasto (2)", escolher(2))
@@ -738,11 +845,15 @@ void cenarioCadastroRecusado() {
            .passo("escolher cadastrar pasto (2)", escolher(2))
            .passo("preencher sem nome", preencherPasto("", "Norte", 50))
            .passo("ver a recusa do nome", responderMensagem("Recusado"));
+    consultarPastos(recusas, antes, evidencia + "/antes.png");
     sair(recusas);
     rodar(banco, recusas);
 
-    verificar(pastosNaGuiReaberta(banco).empty(), "a consulta reaberta deveria vir vazia");
+    const Linhas tela = pastosNaGuiReaberta(banco, evidencia);
+    verificarAntesIgualDepois(antes, tela);
+    verificar(tela.empty(), "a consulta reaberta deveria vir vazia");
     verificar(consultarBanco(banco, "SELECT * FROM pasto").empty(), "a tabela pasto deveria estar vazia");
+    gravarBanco(banco, evidencia, "cenario 4 (cadastro recusado)");
     std::cout << "  cenario 4 (cadastro recusado): OK" << std::endl;
 }
 
@@ -816,23 +927,26 @@ void salvarContagem(Roteiro& roteiro, const std::string& pasto, int confirmado, 
  *
  * @param roteiro Roteiro a completar.
  * @param tabela  Recebe as linhas da tabela de registros.
+ * @param imagem  Se não for vazio, PNG onde gravar a janela do histórico (evidência).
  */
-void consultarHistorico(Roteiro& roteiro, Linhas& tabela) {
+void consultarHistorico(Roteiro& roteiro, Linhas& tabela, const std::string& imagem = "") {
     roteiro.passo("escolher consultar historico (9)", escolher(9))
            .passo("confirmar o filtro padrao", preencherFormulario("dialogoFiltro", {}, {}))
            .passo("ler a tabela de registros", lerTabela("janelaHistorico", "tabelaRegistros", tabela));
+    if (!imagem.empty()) roteiro.passo("capturar a janela do historico", capturar("janelaHistorico", imagem));
 }
 
 /**
- * @brief Reabre o app, consulta o histórico como o Gestor e fecha de novo.
- * @param banco Caminho do arquivo SQLite.
+ * @brief Reabre o app, consulta o histórico como o Gestor, grava @c depois.png e fecha de novo.
+ * @param banco     Caminho do arquivo SQLite.
+ * @param evidencia Pasta de evidências do cenário.
  * @return As linhas da tabela de registros mostrada pela GUI reaberta.
  */
-Linhas historicoNaGuiReaberta(const std::string& banco) {
+Linhas historicoNaGuiReaberta(const std::string& banco, const std::string& evidencia) {
     Linhas tela;
     Roteiro consulta;
     consulta.passo("entrar como Gestor", entrarComoGestor());
-    consultarHistorico(consulta, tela);
+    consultarHistorico(consulta, tela, evidencia + "/depois.png");
     sair(consulta);
     rodar(banco, consulta);
     return tela;
@@ -857,21 +971,28 @@ bool terminaCom(const std::string& texto, const std::string& sufixo) {
  * - ENTÃO o registro aparece na consulta do histórico e na tabela @c registro, com os
  *   mesmos valores; o caminho gravado é o da imagem marcada (@c <foto>_marcada.png),
  *   e esse arquivo existe em disco.
+ *
+ * Evidências em @c doc/evidencias/sprint8/cenario5_contar_e_salvar/, com uma cópia da
+ * imagem marcada.
  */
 void cenarioContarESalvar() {
     const std::string banco = bancoNovo("contar_e_salvar");
+    const std::string evidencia = pastaDeEvidencias("cenario5_contar_e_salvar");
     const std::string foto = pastaDeFotos("contar_e_salvar") + "/pasto_fundo.png";
 
+    Linhas antes;
     Roteiro contagem;
     contagem.passo("entrar como Gestor", entrarComoGestor());
     cadastrarPasto(contagem, "Pasto Fundo", "Divisa Norte", 200);
     criarFoto(contagem, foto);
     contarFoto(contagem, foto, 12);
     salvarContagem(contagem, "Pasto Fundo", 11, "Registro 1 salvo: calculado 12, confirmado 11.");
+    consultarHistorico(contagem, antes, evidencia + "/antes.png");
     sair(contagem);
     rodar(banco, contagem);
 
-    const Linhas tela = historicoNaGuiReaberta(banco);
+    const Linhas tela = historicoNaGuiReaberta(banco, evidencia);
+    verificarAntesIgualDepois(antes, tela);
     verificar(tela.size() == 1, "o historico reaberto deveria mostrar 1 registro");
     const Linhas registros = consultarBanco(banco, SELECT_REGISTROS);
     verificar(tela == registros, "o historico da tela reaberta difere da tabela registro");
@@ -881,8 +1002,12 @@ void cenarioContarESalvar() {
     verificar(registro[4] == "12" && registro[5] == "11", "o registro deveria ter 12 calculados e 11 confirmados");
     verificar(terminaCom(registro[6], "pasto_fundo_marcada.png"),
               "o caminho gravado deveria ser o da imagem marcada, veio " + registro[6]);
-    verificar(std::filesystem::is_regular_file(std::filesystem::u8path(registro[6])),
-              "a imagem marcada nao existe em disco: " + registro[6]);
+    const std::filesystem::path marcada = std::filesystem::u8path(registro[6]);
+    verificar(std::filesystem::is_regular_file(marcada), "a imagem marcada nao existe em disco: " + registro[6]);
+
+    std::filesystem::copy_file(marcada, std::filesystem::path(evidencia) / marcada.filename(),
+                               std::filesystem::copy_options::overwrite_existing);
+    gravarBanco(banco, evidencia, "cenario 5 (contar e salvar)");
     std::cout << "  cenario 5 (contar e salvar): OK" << std::endl;
 }
 
@@ -896,22 +1021,30 @@ void cenarioContarESalvar() {
  *
  * A imagem marcada é gerada antes do salvamento, então o arquivo fica no disco mesmo
  * com a recusa; o cenário não confere esse arquivo.
+ *
+ * Evidências em @c doc/evidencias/sprint8/cenario6_salvamento_recusado/.
  */
 void cenarioSalvamentoRecusado() {
     const std::string banco = bancoNovo("salvamento_recusado");
+    const std::string evidencia = pastaDeEvidencias("cenario6_salvamento_recusado");
     const std::string foto = pastaDeFotos("salvamento_recusado") + "/piquete.png";
 
+    Linhas antes;
     Roteiro recusa;
     recusa.passo("entrar como Gestor", entrarComoGestor());
     cadastrarPasto(recusa, "Piquete", "Sede", 10);
     criarFoto(recusa, foto);
     contarFoto(recusa, foto, 12);
     salvarContagem(recusa, "Piquete", 12, "Recusado");
+    consultarHistorico(recusa, antes, evidencia + "/antes.png");
     sair(recusa);
     rodar(banco, recusa);
 
-    verificar(historicoNaGuiReaberta(banco).empty(), "o historico reaberto deveria vir vazio");
+    const Linhas tela = historicoNaGuiReaberta(banco, evidencia);
+    verificarAntesIgualDepois(antes, tela);
+    verificar(tela.empty(), "o historico reaberto deveria vir vazio");
     verificar(consultarBanco(banco, "SELECT * FROM registro").empty(), "a tabela registro deveria estar vazia");
+    gravarBanco(banco, evidencia, "cenario 6 (salvamento recusado pela capacidade)");
     std::cout << "  cenario 6 (salvamento recusado pela capacidade): OK" << std::endl;
 }
 
@@ -948,11 +1081,16 @@ double taxaDeErroNoBanco(const std::string& banco) {
  * - QUANDO o app é fechado e reaberto e o Gestor consulta o histórico e a taxa de erro;
  * - ENTÃO a tabela da tela é igual à tabela @c registro, e a taxa mostrada (10%) é a
  *   calculada direto das linhas do arquivo.
+ *
+ * Evidências em @c doc/evidencias/sprint8/cenario7_consulta_e_erro/; o @c banco.txt
+ * traz também a taxa mostrada pela tela.
  */
 void cenarioConsultaETaxaDeErro() {
     const std::string banco = bancoNovo("consulta_e_erro");
+    const std::string evidencia = pastaDeEvidencias("cenario7_consulta_e_erro");
     const std::string foto = pastaDeFotos("consulta_e_erro") + "/pasto_fundo.png";
 
+    Linhas antes;
     Roteiro contagens;
     contagens.passo("entrar como Gestor", entrarComoGestor());
     cadastrarPasto(contagens, "Pasto Fundo", "Divisa Norte", 200);
@@ -961,6 +1099,7 @@ void cenarioConsultaETaxaDeErro() {
     salvarContagem(contagens, "Pasto Fundo", 10, "Registro 1 salvo");
     contarFoto(contagens, foto, 8);
     salvarContagem(contagens, "Pasto Fundo", 8, "Registro 2 salvo");
+    consultarHistorico(contagens, antes, evidencia + "/antes.png");
     sair(contagens);
     rodar(banco, contagens);
 
@@ -968,13 +1107,14 @@ void cenarioConsultaETaxaDeErro() {
     std::string mensagemErro;
     Roteiro consulta;
     consulta.passo("entrar como Gestor", entrarComoGestor());
-    consultarHistorico(consulta, tela);
+    consultarHistorico(consulta, tela, evidencia + "/depois.png");
     consulta.passo("escolher taxa de erro (10)", escolher(10))
             .passo("confirmar o filtro padrao", preencherFormulario("dialogoFiltro", {}, {}))
             .passo("ler a taxa de erro", lerMensagem(mensagemErro));
     sair(consulta);
     rodar(banco, consulta);
 
+    verificarAntesIgualDepois(antes, tela);
     verificar(tela.size() == 2, "o historico reaberto deveria mostrar 2 registros");
     verificar(tela == consultarBanco(banco, SELECT_REGISTROS), "o historico da tela reaberta difere da tabela registro");
 
@@ -983,6 +1123,10 @@ void cenarioConsultaETaxaDeErro() {
     const std::string esperada = QStringLiteral("Erro médio da contagem: %1%").arg(taxa).toStdString();
     verificar(mensagemErro == esperada,
               "a taxa da tela (\"" + mensagemErro + "\") difere da do banco (\"" + esperada + "\")");
+    gravarBanco(banco, evidencia, "cenario 7 (consulta e taxa de erro depois de reabrir)");
+    std::ofstream(std::filesystem::path(evidencia) / "banco.txt", std::ios::binary | std::ios::app)
+        << "\nTaxa de erro mostrada pela GUI reaberta: " << mensagemErro << "\n"
+        << "Taxa calculada das linhas da tabela registro: " << taxa << "%\n";
     std::cout << "  cenario 7 (consulta e taxa de erro depois de reabrir): OK" << std::endl;
 }
 

@@ -1,0 +1,10 @@
+Evidencia de persistencia: cenario 2 (editar pasto)
+Gravada por test_aceitacao_gui depois de fechar e reabrir o app, lendo o arquivo pelo sqlite3.
+Banco SQLite: bin/test_aceitacao_gui_editar_pasto.db (relativo a raiz do projeto)
+
+Tabela pasto (1 linha(s)):
+id | id_propriedade | nome | localizacao | capacidade | com_contagem
+1 | 1 | Varzea Grande | Sul Leste | 90 | 0
+
+Tabela registro (0 linha(s)):
+id | id_propriedade | data_hora | id_operador | id_pasto | total_automatico | total_confirmado | caminho_imagem

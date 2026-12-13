@@ -156,6 +156,7 @@ GUI_SRC = $(CONTROLADORES_SRC) \
 
 # --- app ---
 APP_SRC = app/src/main.cpp \
+          app/src/Configuracao.cpp \
           app/src/MotorSimulado.cpp
 
 # --- aplicacao exemplo "Fazenda X" (exemplos/fazendaX) ---
@@ -167,6 +168,7 @@ FAZENDAX_SRC = exemplos/fazendaX/src/main_fazendaX.cpp \
                exemplos/fazendaX/src/RegraNomeMinimoPasto.cpp \
                exemplos/fazendaX/src/RegraContagemComAnimais.cpp \
                exemplos/fazendaX/src/RegraPeriodoMaximoConsulta.cpp \
+               app/src/Configuracao.cpp \
                app/src/MotorSimulado.cpp
 
 
@@ -191,7 +193,8 @@ help:
 	@echo "  make run-test-unitarios               executa todos os testes unitarios"
 	@echo "  make compile-test-aceitacao           compila os testes de aceitacao"
 	@echo "  make run-test-aceitacao               executa os testes de aceitacao"
-	@echo "  make compile-test-aceitacao-gui       compila a aceitacao sobre a GUI Qt (fecha, reabre e confere o SQLite)"
+	@echo "  make compile-test-aceitacao-gui       compila a aceitacao sobre a GUI Qt com o Qt Test (fecha, reabre e"
+	@echo "                                        confere o SQLite)"
 	@echo "  make run-test-aceitacao-gui           executa a aceitacao sobre a GUI Qt, sem tela"
 	@echo "  make compile-test-funcional           compila a aplicacao e os testes funcionais"
 	@echo "  make run-test-funcional               executa os testes funcionais"
@@ -204,6 +207,7 @@ help:
 	@echo "                     fabrica-repositorios"
 	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
 	@echo "                     controlador-historico, controlador-principal, fabrica-gui, views-qt, marcador-imagem"
+	@echo "  unit-app           configuracao"
 	@echo ""
 	@echo "Teste individual:"
 	@echo "  make compile-test-unit-<nome>         ex.: make compile-test-unit-pasto"
@@ -576,12 +580,24 @@ run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-esta
                              run-test-unit-views-qt run-test-unit-marcador-imagem
 
 
+#  Testes unitarios: app (raiz de composicao)
+compile-test-unit-configuracao:
+	$(TEST_CXX) app/src/Configuracao.cpp test/unit/app/test_unit_configuracao.cpp -o bin/test_unit_configuracao
+
+run-test-unit-configuracao:
+	./bin/test_unit_configuracao
+
+compile-test-unit-app: compile-test-unit-configuracao
+
+run-test-unit-app: run-test-unit-configuracao
+
+
 #  Todos os testes unitarios
 compile-test-unitarios: compile-test-unit-core compile-test-unit-entidades compile-test-unit-servicos \
-                        compile-test-unit-repositorios compile-test-unit-controladores
+                        compile-test-unit-repositorios compile-test-unit-controladores compile-test-unit-app
 
 run-test-unitarios: run-test-unit-core run-test-unit-entidades run-test-unit-servicos \
-                    run-test-unit-repositorios run-test-unit-controladores
+                    run-test-unit-repositorios run-test-unit-controladores run-test-unit-app
 
 
 #  Testes de aceitacao (um por servico)
@@ -607,14 +623,24 @@ run-test-contagem:
 	./bin/test_contagem
 
 # Aceitacao sobre a GUI Qt: monta o app pelas funcoes de entrada, como o compile-gui-qt-demo, liga
-# nas mesmas bibliotecas e confere o arquivo SQLite direto pelo sqlite3 (sem os mapeadores)
+# nas mesmas bibliotecas e confere o arquivo SQLite direto pelo sqlite3 (sem os mapeadores).
+# As acoes de usuario e as verificacoes sao do Qt Test (Qt6Test), ligado so neste alvo.
+QTTEST_CFLAGS := $(shell pkg-config --cflags Qt6Test)
+QTTEST_LIBS   := $(shell pkg-config --libs Qt6Test)
+
 GUI_ACEITACAO_SRC = test/aceitacao/gui/test_aceitacao_gui.cpp \
                     app/src/MotorSimulado.cpp
 
-compile-test-aceitacao-gui: componentes
-	$(CXX) $(CXX_STD) $(INCLUDES) $(QT_TEST_PIC) $(QT_CFLAGS) $(SQLITE_CFLAGS) $(GUI_ACEITACAO_SRC) \
-		$(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(QT_LIBS) $(SQLITE_LIBS) \
-		$(LINK_RPATH) -o bin/test_aceitacao_gui$(EXE)
+# a classe de teste (Q_OBJECT) fica no proprio .cpp, que inclui o test_aceitacao_gui.moc gerado aqui
+bin/moc/test_aceitacao_gui.moc: test/aceitacao/gui/test_aceitacao_gui.cpp
+	@mkdir -p $(dir $@)
+	$(MOC) $(INCLUDES) $< -o $@
+
+compile-test-aceitacao-gui: componentes bin/moc/test_aceitacao_gui.moc
+	$(CXX) $(CXX_STD) $(INCLUDES) -Ibin/moc $(QT_TEST_PIC) $(QT_CFLAGS) $(QTTEST_CFLAGS) $(SQLITE_CFLAGS) \
+		$(GUI_ACEITACAO_SRC) \
+		$(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(QTTEST_LIBS) $(QT_LIBS) \
+		$(SQLITE_LIBS) $(LINK_RPATH) -o bin/test_aceitacao_gui$(EXE)
 
 # sem tela: o proprio teste define QT_QPA_PLATFORM=offscreen
 run-test-aceitacao-gui:

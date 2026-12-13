@@ -22,6 +22,7 @@ A especificação de requisitos descreve um sistema mais amplo, e a implementaç
 - **Interface gráfica Qt:** login, pastos, contagem e histórico em janelas e diálogos (Qt 6 Widgets). O mesmo programa também roda com o menu no terminal (`--console`).
 - **Camadas separadas por interfaces:** a interface (views e controladores), a lógica de negócio (serviços) e o acesso a dados (repositórios) se comunicam só por interfaces, e as dependências são injetadas pelo construtor.
 - **Componentes montados por fábricas:** `dataAccess`, `logicaNegocio` e `gui` são bibliotecas dinâmicas, cada uma com uma fábrica (Abstract Factory) criada por uma função de entrada `extern "C"`. O `main` só conhece as fábricas e escolhe a família de cada uma (repositórios SQLite, GUI Qt ou console).
+- **Configuração da execução (Singleton):** o caminho do banco (`BOVICOUNT_DB`) e a família da GUI (`--console`) são lidos uma vez pela [`Configuracao`](#configuração-da-execução-singleton), usada só pelo `main` do `app` e da Fazenda X.
 - **Regras próprias (inversão de controle):** a interface `Regra<T>` permite acrescentar validações em C++ sem mudar as bibliotecas, registrando-as nos serviços por `add()`. Há quatro pontos de extensão: cadastro e edição de pasto (`Regra<DadosPasto>`), salvamento (`Regra<DadosSalvamento>`), resultado da contagem (`Regra<Contagem>`) e consulta do histórico (`Regra<FiltroHistorico>`). O `app` registra a `RegraTotalAteCapacidade`, que recusa o total confirmado acima da capacidade do pasto (igual à capacidade é aceito). A aplicação exemplo [Fazenda X](#aplicação-exemplo-fazenda-x) registra regras nos outros pontos. Várias regras do mesmo tipo podem ser agrupadas numa [`RegraComposta`](#regras-compostas-composite) e registradas com um único `add()`.
 
 ### Permissões
@@ -42,7 +43,7 @@ A especificação de requisitos descreve um sistema mais amplo, e a implementaç
 
 ## Como compilar e executar
 
-Requisitos: `g++` com suporte a C++17, `make`, `pkg-config` e as bibliotecas de desenvolvimento do SQLite e do Qt 6 (Widgets e `moc`):
+Requisitos: `g++` com suporte a C++17, `make`, `pkg-config` e as bibliotecas de desenvolvimento do SQLite e do Qt 6 (Widgets, Test e `moc`; o Qt Test vem nos mesmos pacotes abaixo):
 
 - **Ubuntu:** `sudo apt-get install build-essential pkg-config libsqlite3-dev qt6-base-dev`
 - **Windows:** MSYS2 com MinGW-w64 (ambiente MINGW64): `pacman -S make mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf mingw-w64-x86_64-sqlite3 mingw-w64-x86_64-qt6-base`. Para abrir as janelas fora do terminal do MSYS2, a pasta `bin` do ambiente (DLLs do Qt) precisa estar no `PATH`.
@@ -138,6 +139,29 @@ servicoPastos->add(regrasPasto);  // o grupo entra como uma regra só
 
 Assim como os serviços, o composto guarda só ponteiros: as regras filhas devem viver mais que ele. A explicação completa, com o problema que o padrão resolve, a estrutura (componente, folhas e composto), o diagrama de classes e onde ele aparece no projeto, está em [`doc/padroes/COMPOSITE.md`](doc/padroes/COMPOSITE.md).
 
+## Configuração da execução (Singleton)
+
+A `Configuracao` (`app/include/app/Configuracao.hpp`) aplica o padrão **Singleton** (de Meyers): `Configuracao::instancia()` devolve sempre o mesmo objeto, criado no primeiro uso, com construtor privado e cópia e movimentação proibidas. Ela guarda o que é único por processo, lido uma vez por `carregar(argc, argv)`: o caminho do banco (`BOVICOUNT_DB`, padrão `bovicount.db`) e a família da GUI (`"qt"`, ou `"console"` com `--console`). Argumentos inválidos fazem `carregar()` devolver `false`, e o `main` mostra a mesma mensagem de uso de antes, com o código de saída 2.
+
+```cpp
+Configuracao& configuracao = Configuracao::instancia();
+if (!configuracao.carregar(argc, argv)) {
+    mostrarUso(argv[0]);
+    return 2;
+}
+```
+
+Só a raiz de composição (o `main` do `app` e o da Fazenda X) chama `instancia()`. Serviços, controladores, repositórios e fábricas continuam recebendo tudo pelo construtor: os repositórios deixaram de ser Singleton na Sprint 7 justamente para não quebrar a injeção de dependência. A explicação completa, com o diagrama, está em [`doc/padroes/SINGLETON.md`](doc/padroes/SINGLETON.md).
+
+### Padrões de projeto aplicados
+
+| Padrão | Onde | Documentação |
+|---|---|---|
+| Abstract Factory | fábricas de repositórios, de serviços e de GUI, criadas pelas funções de entrada | [Componentes](#componentes) |
+| Composite | `RegraComposta<T>` | [`doc/padroes/COMPOSITE.md`](doc/padroes/COMPOSITE.md) |
+| Singleton | `Configuracao` | [`doc/padroes/SINGLETON.md`](doc/padroes/SINGLETON.md) |
+| Handle-Body com Counted Object | `Contagem` (`Handle<CorpoContagem>`) | [Contagem compartilhada](#contagem-compartilhada-e-imagem-marcada) |
+
 ## Testes
 
 ```bash
@@ -148,9 +172,9 @@ Compila e executa todos os testes. Se algum falhar, a execução é interrompida
 
 | Nível | O que cobre |
 |---|---|
-| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`, `RegraComposta`, `ObjetoContado`, `Handle`), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), regra de salvamento, repositórios em memória, mapeadores SQLite e fábrica de repositórios (com banco temporário), serviços com dependências injetadas, fábrica de serviços, controladores da GUI com serviços e views simulados, fábricas de GUI, telas Qt (sem monitor) e marcador de imagem (Qt Gui, sem `QApplication`) |
-| Aceitação | pastos, histórico e contagem (um arquivo por serviço) e [aceitação sobre a GUI Qt](#aceitação-sobre-a-gui-e-evidências), que fecha e reabre o app e confere o arquivo SQLite |
-| Funcionais | executam `bin/app --console` (e `bin/fazendaX --console`) pela entrada padrão, como um usuário faria, com um banco temporário por cenário. Incluem a persistência (cadastrar, fechar, reabrir e encontrar o pasto) e as regras da Fazenda X, inclusive a regra composta de pasto |
+| Unitários | `core` (`Data`, `DataHora`, `Iterador`, `Colecao`, `Regra`, `RegraComposta`, `ObjetoContado`, `Handle`), `Configuracao` (Singleton), entidades (`Pasto`, `Registro`, `Retangulo`, `Imagem`, `Contagem`), regra de salvamento, repositórios em memória, mapeadores SQLite e fábrica de repositórios (com banco temporário), serviços com dependências injetadas, fábrica de serviços, controladores da GUI com serviços e views simulados, fábricas de GUI, telas Qt (sem monitor) e marcador de imagem (Qt Gui, sem `QApplication`) |
+| Aceitação | pastos, histórico e contagem (um arquivo por serviço) e [aceitação sobre a GUI Qt](#aceitação-sobre-a-gui-e-evidências) com o Qt Test, que fecha e reabre o app e confere o arquivo SQLite |
+| Funcionais | executam `bin/app --console` (e `bin/fazendaX --console`) pela entrada padrão, como um usuário faria, com um banco temporário por cenário. Incluem a persistência (cadastrar, fechar, reabrir e encontrar o pasto) e as regras da Fazenda X, inclusive a regra composta de pasto. Escritos em [estilo BDD](#testes-funcionais-em-estilo-bdd) |
 
 Também é possível rodar por partes:
 
@@ -163,6 +187,7 @@ make compile-test-unit-entidades     && make run-test-unit-entidades     # unita
 make compile-test-unit-servicos      && make run-test-unit-servicos      # unitarios de servicos
 make compile-test-unit-repositorios  && make run-test-unit-repositorios  # unitarios de repositorios
 make compile-test-unit-controladores && make run-test-unit-controladores # unitarios de controladores
+make compile-test-unit-app           && make run-test-unit-app           # unitarios do app (Configuracao)
 
 # aceitacao
 make compile-test-aceitacao          && make run-test-aceitacao          # todos os de aceitacao
@@ -182,7 +207,15 @@ A integração contínua (GitHub Actions) compila as bibliotecas, o `app` e a Fa
 
 ### Aceitação sobre a GUI e evidências
 
-O `test/aceitacao/gui/test_aceitacao_gui.cpp` monta o app como o `main`, pelas três funções de entrada, com a GUI Qt e um banco SQLite temporário em `bin/`. Ele dirige as telas sozinho, preenchendo os diálogos pelos nomes dos campos, e roda sem monitor (`QT_QPA_PLATFORM=offscreen`). Cada cenário tem três fases:
+O `test/aceitacao/gui/test_aceitacao_gui.cpp` monta o app como o `main`, pelas três funções de entrada, com a GUI Qt e um banco SQLite temporário em `bin/`. Ele dirige as telas sozinho, achando os campos dos diálogos pelos nomes, e roda sem monitor (`QT_QPA_PLATFORM=offscreen`).
+
+O teste usa o **Qt Test** (`Qt6Test`, ligado só nesse alvo):
+
+- **Ações de usuário:** o texto é digitado com `QTest::keyClicks`, os números são selecionados (Ctrl+A) e digitados por cima, as listas mudam de item pelas setas (`QTest::keyClick`) e os botões (OK dos formulários e dos `QInputDialog`, Sim e OK das caixas de mensagem, opções do menu) são clicados com `QTest::mouseClick`. Nenhum diálogo é fechado por `accept()` direto.
+- **Cenários e verificações:** os sete cenários são slots privados da classe `TesteAceitacaoGui`, executados por `QTest::qExec`, com `QVERIFY`/`QCOMPARE` nas verificações pela GUI reaberta e pelo SQLite. Cada slot cria e destrói o seu `QApplication`. O relatório do Qt Test vai para `bin/test_aceitacao_gui.txt` e é repetido na saída, e o código de saída é diferente de zero se algum cenário falhar.
+- **Diálogos modais:** um `QTimer` (o `Roteiro`) tenta o passo da vez a cada volta do laço de eventos, porque cada diálogo prende o fluxo no `exec()` até ser fechado. Uma falha dentro de um passo não pode voltar ao slot (o diálogo continuaria aberto), então é registrada por `QTest::qFail` e encerra o teste com código 1.
+
+Cada cenário tem três fases:
 
 1. **Execução:** a ação pela GUI, até sair pelo menu.
 2. **Fechar e reabrir:** destrói tudo o que a montagem criou, inclusive o `QApplication`, e monta o app de novo sobre o mesmo arquivo.
@@ -212,6 +245,20 @@ Os dois alvos também fazem parte de `compile-test-aceitacao` e `run-test-aceita
 
 As evidências versionadas são as de uma execução local no Windows. No CI elas são geradas e descartadas.
 
+### Testes funcionais em estilo BDD
+
+Cada cenário de `test/func/test_funcional.cpp` é escrito em três blocos, marcados pelas macros `DADO(...)`, `QUANDO(...)` e `ENTAO(...)`, sem framework novo. As macros também imprimem os passos, então a saída de `make run-test-funcional` mostra cada cenário com o seu DADO, QUANDO e ENTÃO antes do `OK`:
+
+```
+  Cenario: teste_cadastrar_pasto_principal
+    DADO o Gestor da fazenda 1 que cadastra o Pasto Fundo (Divisa Norte, 200)
+    QUANDO ele consulta todos os pastos
+    ENTAO o cadastro e aceito e o pasto aparece com id, nome, localizacao e capacidade
+  teste_cadastrar_pasto_principal: OK
+```
+
+A especificação legível fica em `test/func/features/`, um arquivo Gherkin em português (`# language: pt`) por requisito: RF-00 a RF-07, fluxo e indicadores, persistência e Fazenda X. Cada `Cenário` traz num comentário o nome da função C++ que o executa. Os `.feature` são a especificação; o executor continua sendo o `test_funcional.cpp`.
+
 ## Estrutura do projeto
 
 ```
@@ -219,18 +266,19 @@ core/           Data, DataHora e os modelos de coleção, iterador, consulta, re
 dataAccess/     interfaces, repositórios em memória, mapeadores SQLite (pastos, histórico) e fábricas de repositórios
 logicaNegocio/  entidades, interfaces de serviço, serviços (usuário, pasto, contagem, histórico), regras e fábrica de serviços
 gui/            interfaces de view e de controlador, controladores, views de console e Qt e fábricas de GUI
-app/            main.cpp (monta os componentes pelas fábricas e inicia a GUI) e MotorSimulado
+app/            main.cpp (monta os componentes pelas fábricas e inicia a GUI), Configuracao (Singleton) e MotorSimulado
 exemplos/
   fazendaX/     aplicação exemplo com regras próprias, ligada às mesmas bibliotecas
 test/
-  unit/         testes unitários por camada (core, dataAccess, logicaNegocio, gui)
+  unit/         testes unitários por camada (core, dataAccess, logicaNegocio, gui, app)
   aceitacao/    testes por serviço
     gui/        aceitação sobre a GUI Qt, com fechar, reabrir e conferir o SQLite
-  func/         testes funcionais (caixa-preta sobre bin/app e bin/fazendaX)
+  func/         testes funcionais (caixa-preta sobre bin/app e bin/fazendaX), em estilo BDD
+    features/   especificação Gherkin (pt) dos cenários funcionais, um .feature por requisito
   manual/       main de teste das telas Qt (gui_qt_demo)
 doc/
   evidencias/   evidências da aceitação sobre a GUI (sprint8/<cenario>/)
-  padroes/      explicação dos padrões aplicados (COMPOSITE.md)
+  padroes/      explicação dos padrões aplicados (COMPOSITE.md, SINGLETON.md)
 ```
 
 Cada componente tem seus cabeçalhos em `<componente>/include` e a implementação em `<componente>/src`. Alguns módulos de `core/` existem só como cabeçalhos.
@@ -241,7 +289,7 @@ Cada componente tem seus cabeçalhos em `<componente>/include` e a implementaç�
 make docs
 ```
 
-Gera a documentação Doxygen em HTML. Requer o [Doxygen](https://www.doxygen.nl/) e o [Graphviz](https://graphviz.org/) (usado nos diagramas). Abra `doc/html/index.html` no navegador. A explicação do Composite (`doc/padroes/`) entra como uma página da documentação.
+Gera a documentação Doxygen em HTML. Requer o [Doxygen](https://www.doxygen.nl/) e o [Graphviz](https://graphviz.org/) (usado nos diagramas). Abra `doc/html/index.html` no navegador. As explicações do Composite e do Singleton (`doc/padroes/`) entram como páginas da documentação.
 
 ## Próximos passos
 

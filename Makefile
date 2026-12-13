@@ -193,7 +193,8 @@ help:
 	@echo "  make run-test-unitarios               executa todos os testes unitarios"
 	@echo "  make compile-test-aceitacao           compila os testes de aceitacao"
 	@echo "  make run-test-aceitacao               executa os testes de aceitacao"
-	@echo "  make compile-test-aceitacao-gui       compila a aceitacao sobre a GUI Qt (fecha, reabre e confere o SQLite)"
+	@echo "  make compile-test-aceitacao-gui       compila a aceitacao sobre a GUI Qt com o Qt Test (fecha, reabre e"
+	@echo "                                        confere o SQLite)"
 	@echo "  make run-test-aceitacao-gui           executa a aceitacao sobre a GUI Qt, sem tela"
 	@echo "  make compile-test-funcional           compila a aplicacao e os testes funcionais"
 	@echo "  make run-test-funcional               executa os testes funcionais"
@@ -622,14 +623,24 @@ run-test-contagem:
 	./bin/test_contagem
 
 # Aceitacao sobre a GUI Qt: monta o app pelas funcoes de entrada, como o compile-gui-qt-demo, liga
-# nas mesmas bibliotecas e confere o arquivo SQLite direto pelo sqlite3 (sem os mapeadores)
+# nas mesmas bibliotecas e confere o arquivo SQLite direto pelo sqlite3 (sem os mapeadores).
+# As acoes de usuario e as verificacoes sao do Qt Test (Qt6Test), ligado so neste alvo.
+QTTEST_CFLAGS := $(shell pkg-config --cflags Qt6Test)
+QTTEST_LIBS   := $(shell pkg-config --libs Qt6Test)
+
 GUI_ACEITACAO_SRC = test/aceitacao/gui/test_aceitacao_gui.cpp \
                     app/src/MotorSimulado.cpp
 
-compile-test-aceitacao-gui: componentes
-	$(CXX) $(CXX_STD) $(INCLUDES) $(QT_TEST_PIC) $(QT_CFLAGS) $(SQLITE_CFLAGS) $(GUI_ACEITACAO_SRC) \
-		$(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(QT_LIBS) $(SQLITE_LIBS) \
-		$(LINK_RPATH) -o bin/test_aceitacao_gui$(EXE)
+# a classe de teste (Q_OBJECT) fica no proprio .cpp, que inclui o test_aceitacao_gui.moc gerado aqui
+bin/moc/test_aceitacao_gui.moc: test/aceitacao/gui/test_aceitacao_gui.cpp
+	@mkdir -p $(dir $@)
+	$(MOC) $(INCLUDES) $< -o $@
+
+compile-test-aceitacao-gui: componentes bin/moc/test_aceitacao_gui.moc
+	$(CXX) $(CXX_STD) $(INCLUDES) -Ibin/moc $(QT_TEST_PIC) $(QT_CFLAGS) $(QTTEST_CFLAGS) $(SQLITE_CFLAGS) \
+		$(GUI_ACEITACAO_SRC) \
+		$(call LIBREF,gui) $(call LIBREF,dataAccess) $(call LIBREF,logicaNegocio) $(QTTEST_LIBS) $(QT_LIBS) \
+		$(SQLITE_LIBS) $(LINK_RPATH) -o bin/test_aceitacao_gui$(EXE)
 
 # sem tela: o proprio teste define QT_QPA_PLATFORM=offscreen
 run-test-aceitacao-gui:

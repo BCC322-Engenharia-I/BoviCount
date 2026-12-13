@@ -15,10 +15,11 @@ jobs:
                 sudo apt-get update
                 sudo apt-get install -y build-essential pkg-config libsqlite3-dev qt6-base-dev
 
-            # falha cedo se o Qt ou o moc nao forem encontrados
+            # falha cedo se o Qt, o Qt Test (aceitacao sobre a GUI) ou o moc nao forem encontrados
             - name: confere o Qt
               run: |
                 pkg-config --modversion Qt6Widgets
+                pkg-config --modversion Qt6Test
                 "$(make -s print-moc)" -v
 
             # compila as bibliotecas (.so), a aplicacao e a aplicacao exemplo Fazenda X
@@ -77,10 +78,11 @@ jobs:
                       mingw-w64-x86_64-sqlite3
                       mingw-w64-x86_64-qt6-base
 
-            # falha cedo se o Qt ou o moc nao forem encontrados
+            # falha cedo se o Qt, o Qt Test (aceitacao sobre a GUI) ou o moc nao forem encontrados
             - name: confere o Qt
               run: |
                 pkg-config --modversion Qt6Widgets
+                pkg-config --modversion Qt6Test
                 "$(make -s print-moc)" -v
 
             # gera logicaNegocio.dll, dataAccess.dll, gui.dll, app.exe e fazendaX.exe em bin/

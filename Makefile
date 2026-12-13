@@ -206,6 +206,7 @@ help:
 	@echo "                     fabrica-repositorios"
 	@echo "  unit-controladores controlador-pastos, estado-contagem, controlador-contagem,"
 	@echo "                     controlador-historico, controlador-principal, fabrica-gui, views-qt, marcador-imagem"
+	@echo "  unit-app           configuracao"
 	@echo ""
 	@echo "Teste individual:"
 	@echo "  make compile-test-unit-<nome>         ex.: make compile-test-unit-pasto"
@@ -578,12 +579,24 @@ run-test-unit-controladores: run-test-unit-controlador-pastos run-test-unit-esta
                              run-test-unit-views-qt run-test-unit-marcador-imagem
 
 
+#  Testes unitarios: app (raiz de composicao)
+compile-test-unit-configuracao:
+	$(TEST_CXX) app/src/Configuracao.cpp test/unit/app/test_unit_configuracao.cpp -o bin/test_unit_configuracao
+
+run-test-unit-configuracao:
+	./bin/test_unit_configuracao
+
+compile-test-unit-app: compile-test-unit-configuracao
+
+run-test-unit-app: run-test-unit-configuracao
+
+
 #  Todos os testes unitarios
 compile-test-unitarios: compile-test-unit-core compile-test-unit-entidades compile-test-unit-servicos \
-                        compile-test-unit-repositorios compile-test-unit-controladores
+                        compile-test-unit-repositorios compile-test-unit-controladores compile-test-unit-app
 
 run-test-unitarios: run-test-unit-core run-test-unit-entidades run-test-unit-servicos \
-                    run-test-unit-repositorios run-test-unit-controladores
+                    run-test-unit-repositorios run-test-unit-controladores run-test-unit-app
 
 
 #  Testes de aceitacao (um por servico)

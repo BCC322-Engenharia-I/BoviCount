@@ -156,6 +156,7 @@ GUI_SRC = $(CONTROLADORES_SRC) \
 
 # --- app ---
 APP_SRC = app/src/main.cpp \
+          app/src/Configuracao.cpp \
           app/src/MotorSimulado.cpp
 
 # --- aplicacao exemplo "Fazenda X" (exemplos/fazendaX) ---
@@ -167,6 +168,7 @@ FAZENDAX_SRC = exemplos/fazendaX/src/main_fazendaX.cpp \
                exemplos/fazendaX/src/RegraNomeMinimoPasto.cpp \
                exemplos/fazendaX/src/RegraContagemComAnimais.cpp \
                exemplos/fazendaX/src/RegraPeriodoMaximoConsulta.cpp \
+               app/src/Configuracao.cpp \
                app/src/MotorSimulado.cpp
 
 

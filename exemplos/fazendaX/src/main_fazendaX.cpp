@@ -15,10 +15,9 @@
  *
  * Aceita os mesmos argumentos (@c --console) e a mesma variável BOVICOUNT_DB do app.
  */
-#include <cstdlib>
-#include <cstring>
 #include <iostream>
 #include <memory>
+#include "app/Configuracao.hpp"
 #include "app/MotorSimulado.hpp"
 #include "fabrica/EntradaDataAccess.hpp"
 #include "fabrica/EntradaLogicaNegocio.hpp"
@@ -43,19 +42,6 @@ namespace {
 template <typename T>
 using FabricaDoComponente = std::unique_ptr<T, void (*)(T*)>;
 
-/** @brief Arquivo SQLite usado quando a variável de ambiente BOVICOUNT_DB não está definida. */
-const char* const BANCO_PADRAO = "bovicount.db";
-
-/**
- * @brief Caminho do banco SQLite: o valor de BOVICOUNT_DB ou, se ela não existir ou
- *        estiver vazia, BANCO_PADRAO (relativo à pasta de onde o programa foi aberto).
- * @return Caminho do arquivo do banco.
- */
-const char* caminhoDoBanco() {
-    const char* valor = std::getenv("BOVICOUNT_DB");
-    return (valor != nullptr && valor[0] != '\0') ? valor : BANCO_PADRAO;
-}
-
 /**
  * @brief Mostra em @c std::cerr como chamar o programa.
  * @param programa Nome com que o programa foi chamado (argv[0]).
@@ -67,7 +53,7 @@ void mostrarUso(const char* programa) {
               << "e consulta do historico de ate 90 dias.\n"
               << "  sem argumentos  abre as janelas Qt\n"
               << "  --console       usa o menu no terminal\n"
-              << "O banco SQLite vem da variavel BOVICOUNT_DB (padrao: " << BANCO_PADRAO << ")." << std::endl;
+              << "O banco SQLite vem da variavel BOVICOUNT_DB (padrao: " << Configuracao::BANCO_PADRAO << ")." << std::endl;
 }
 
 } // namespace
@@ -89,17 +75,18 @@ void mostrarUso(const char* programa) {
  *         2 se os argumentos forem inválidos.
  */
 int main(int argc, char* argv[]) {
-    const char* familia = "qt";
-    if (argc == 2 && std::strcmp(argv[1], "--console") == 0) {
-        familia = "console";
-    } else if (argc != 1) {
+    // Singleton: a configuração é lida uma vez, só aqui na raiz de composição, e repassada
+    // como valor; nenhum componente chama Configuracao::instancia()
+    Configuracao& configuracao = Configuracao::instancia();
+    if (!configuracao.carregar(argc, argv)) {
         mostrarUso(argv[0]);
         return 2;
     }
+    const char* familia = configuracao.familiaGui().c_str();
 
     MotorSimulado motor;  // deve viver mais que a fábrica de serviços e os controladores
 
-    const char* banco = caminhoDoBanco();
+    const char* banco = configuracao.caminhoDoBanco().c_str();
     FabricaDoComponente<IFabricaRepositorios> repositorios(
         bovicount_dataaccess_criar_fabrica(banco), bovicount_dataaccess_destruir_fabrica);
     if (!repositorios) {

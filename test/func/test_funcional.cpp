@@ -16,6 +16,12 @@
  * interface um cadastro que o bin/app aceita, com as mesmas bibliotecas. As regras de pasto
  * da Fazenda X estao agrupadas numa RegraComposta (padrao Composite), registrada com um add().
  *
+ * Os cenarios seguem o estilo BDD: o corpo de cada um e dividido nos blocos DADO (estado
+ * inicial), QUANDO (o que o usuario faz) e ENTAO (o que o sistema deve mostrar), pelas macros
+ * DADO(), QUANDO() e ENTAO(), que tambem imprimem os passos na saida. A especificacao legivel
+ * esta em test/func/features/ (Gherkin em portugues, um .feature por requisito), com o nome da
+ * funcao C++ de cada cenario; este arquivo e o executor.
+ *
  * Pre-requisito: bin/app e bin/fazendaX compilados (`make compile`).
  * Compile com `make compile-test-funcional` e execute com `make run-test-funcional`.
  *
@@ -53,8 +59,8 @@ namespace fs = std::filesystem;
     } while (0)
 
 /**
- * @brief Executa uma função de teste com um banco temporário novo e imprime o nome dela
- *        seguido de OK quando termina sem falhar.
+ * @brief Executa uma função de teste com um banco temporário novo: imprime o nome do
+ *        cenário, os passos DADO/QUANDO/ENTAO que ele mostra e, no fim, o nome seguido de OK.
  *
  * Apaga o banco temporário antes e depois do cenário.
  *
@@ -62,11 +68,45 @@ namespace fs = std::filesystem;
  */
 #define RODAR(teste)                                                             \
     do {                                                                         \
+        std::cout << "  Cenario: " #teste << std::endl;                          \
         prepararBancoNovo();                                                     \
         teste();                                                                 \
         apagarBanco();                                                           \
         std::cout << "  " #teste ": OK" << std::endl;                            \
     } while (0)
+
+// ---------- Passos BDD (DADO / QUANDO / ENTAO) ----------
+
+/**
+ * @brief Mostra um passo do cenário na saída, recuado sob o nome do cenário.
+ *
+ * O texto de cada cenário está também em test/func/features/ (Gherkin, em português); este
+ * arquivo é o executor.
+ *
+ * @param palavra Palavra-chave do passo (DADO, QUANDO ou ENTAO).
+ * @param texto   Descrição do passo.
+ */
+static void passo(const char* palavra, const char* texto) {
+    std::cout << "    " << palavra << " " << texto << std::endl;
+}
+
+/**
+ * @brief Abre o bloco DADO do cenário (o estado inicial) e mostra o passo na saída.
+ * @param texto Descrição do estado inicial.
+ */
+#define DADO(texto) passo("DADO", texto)
+
+/**
+ * @brief Abre o bloco QUANDO do cenário (o que o usuário faz) e mostra o passo na saída.
+ * @param texto Descrição da ação.
+ */
+#define QUANDO(texto) passo("QUANDO", texto)
+
+/**
+ * @brief Abre o bloco ENTAO do cenário (o que o sistema deve mostrar) e mostra o passo na saída.
+ * @param texto Descrição do resultado esperado.
+ */
+#define ENTAO(texto) passo("ENTAO", texto)
 
 // ---------- Constantes da interface ----------
 
@@ -563,12 +603,16 @@ typedef std::vector<bool> Resp;
  * Depois confere o usuário mostrado ao logar como Funcionário e ao trocar para Gestor.
  */
 static void teste_acesso_login_e_troca_de_usuario() {
+    DADO("o sistema aberto na tela de login");
     Roteiro r;
+
+    QUANDO("o usuario digita dois papeis invalidos, entra como Funcionario 5 e troca para Gestor 1");
     r.linha(7).linha(0)                 // opcoes de papel invalidas: o sistema pergunta de novo
      .linha(FUNCIONARIO).linha(5).linha(1)
      .trocarUsuario(GESTOR, 1, 1);
     const std::string s = r.executar();
 
+    ENTAO("o papel e perguntado de novo e o usuario logado aparece nos dois logins");
     EXIGE(s, contem(s, "Logado como Funcionário (id 5, fazenda 1)"));
     EXIGE(s, contem(s, "Usuario: Funcionário (id 5, fazenda 1)"));
     EXIGE(s, contem(s, "Logado como Gestor (id 1, fazenda 1)"));
@@ -580,9 +624,15 @@ static void teste_acesso_login_e_troca_de_usuario() {
  *        funcionando.
  */
 static void teste_acesso_opcao_invalida_do_menu() {
+    DADO("o Gestor da fazenda 1 logado");
     Roteiro r;
-    r.login(GESTOR, 1, 1).linha(99);
+    r.login(GESTOR, 1, 1);
+
+    QUANDO("ele escolhe a opcao 99 no menu");
+    r.linha(99);
     const std::string s = r.executar();
+
+    ENTAO("o sistema avisa que a opcao e invalida e continua funcionando");
     EXIGE(s, contem(s, "Opcao invalida."));
 }
 
@@ -597,10 +647,14 @@ static void teste_acesso_opcao_invalida_do_menu() {
  * capacidade.
  */
 static void teste_cadastrar_pasto_principal() {
+    DADO("o Gestor da fazenda 1 que cadastra o Pasto Fundo (Divisa Norte, 200)");
     Roteiro r = comPastoFundo();
+
+    QUANDO("ele consulta todos os pastos");
     r.consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("o cadastro e aceito e o pasto aparece com id, nome, localizacao e capacidade");
     EXIGE(s, resultados(s) == Resp({true}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
     EXIGE(s, contem(lista, "[1] Pasto Fundo | Divisa Norte | capacidade 200"));
@@ -613,7 +667,10 @@ static void teste_cadastrar_pasto_principal() {
  * nome só com espaços e localização vazia. Confere que só o primeiro pasto existe na consulta.
  */
 static void teste_cadastrar_pasto_recusas() {
+    DADO("o Gestor da fazenda 1 com o Pasto Fundo cadastrado");
     Roteiro r = comPastoFundo();
+
+    QUANDO("ele tenta cadastrar nome repetido, capacidade 0, negativa ou nao numerica, nome so com espacos e localizacao vazia");
     r.cadastrarPasto("Pasto Fundo", "Outro Lugar", 100)  // nome repetido
      .cadastrarPasto("Pasto Zero", "Sede", 0)            // capacidade 0
      .cadastrarPasto("Pasto Neg", "Sede", -5)            // capacidade negativa
@@ -623,6 +680,7 @@ static void teste_cadastrar_pasto_recusas() {
      .consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("os seis cadastros sao recusados e so o Pasto Fundo existe");
     EXIGE(s, resultados(s) == Resp({true, false, false, false, false, false, false}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
     EXIGE(s, ocorrencias(lista, " | capacidade ") == 1);  // nada novo foi criado
@@ -635,12 +693,16 @@ static void teste_cadastrar_pasto_recusas() {
  * pasto da própria fazenda.
  */
 static void teste_cadastrar_pasto_nome_em_outra_fazenda() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Gestor da fazenda 2 cadastra outro Pasto Fundo e consulta os pastos");
     r.trocarUsuario(GESTOR, 9, 2)
      .cadastrarPasto("Pasto Fundo", "Sul", 100)
      .consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("o cadastro e aceito e a consulta mostra so o pasto da fazenda 2");
     EXIGE(s, resultados(s) == Resp({true, true}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
     EXIGE(s, ocorrencias(lista, " | capacidade ") == 1);
@@ -654,12 +716,16 @@ static void teste_cadastrar_pasto_nome_em_outra_fazenda() {
  * Confere a recusa do cadastro e que a consulta continua mostrando só o Pasto Fundo.
  */
 static void teste_cadastrar_pasto_funcionario_recusado() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Funcionario 5 tenta cadastrar o Pasto Novo e consulta os pastos");
     r.trocarUsuario(FUNCIONARIO, 5, 1)
      .cadastrarPasto("Pasto Novo", "Sede", 100)
      .consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("o cadastro e recusado e a consulta mostra so o Pasto Fundo");
     EXIGE(s, resultados(s) == Resp({true, false}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
     EXIGE(s, ocorrencias(lista, " | capacidade ") == 1);
@@ -668,10 +734,15 @@ static void teste_cadastrar_pasto_funcionario_recusado() {
 
 /** @brief O Administrador cadastra pastos como o Gestor. */
 static void teste_cadastrar_pasto_administrador() {
+    DADO("o Administrador 2 da fazenda 1 logado");
     Roteiro r;
-    r.login(ADMINISTRADOR, 2, 1).cadastrarPasto("Pasto A", "Sede", 50).consultarPastos();
+    r.login(ADMINISTRADOR, 2, 1);
+
+    QUANDO("ele cadastra o Pasto A e consulta os pastos");
+    r.cadastrarPasto("Pasto A", "Sede", 50).consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("o cadastro e aceito e o Pasto A aparece na consulta");
     EXIGE(s, resultados(s) == Resp({true}));
     EXIGE(s, contem(aposPrompt(s, PROMPT_BUSCA), "Pasto A | Sede | capacidade 50"));
 }
@@ -687,14 +758,18 @@ static void teste_cadastrar_pasto_administrador() {
  * maiúsculas e a mensagem de nenhum pasto encontrado quando nada combina.
  */
 static void teste_consultar_pastos_busca_por_nome() {
+    DADO("o Pasto Fundo e o Pasto Brejo cadastrados na fazenda 1");
     Roteiro r = comPastoFundo();
-    r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120)
-     .consultarPastos("")              // 0: todos
+    r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120);
+
+    QUANDO("o Gestor busca por vazio, pelo nome exato, por 'brejo' e por um nome inexistente");
+    r.consultarPastos("")              // 0: todos
      .consultarPastos("Pasto Fundo")   // 1: nome exato
      .consultarPastos("brejo")         // 2: parcial e sem diferenciar maiusculas
      .consultarPastos("Inexistente");  // 3: nada encontrado
     const std::string s = r.executar();
 
+    ENTAO("vem a lista completa, o pasto exato, o parcial sem diferenciar maiusculas e o aviso de nenhum pasto");
     EXIGE(s, ocorrencias(aposPrompt(s, PROMPT_BUSCA, 0), " | capacidade ") == 2);
 
     const std::string exato = aposPrompt(s, PROMPT_BUSCA, 1);
@@ -714,14 +789,18 @@ static void teste_consultar_pastos_busca_por_nome() {
  * O Gestor da fazenda 2 vê só o Pasto Alheio e o Funcionário da fazenda 1 vê só o Pasto Fundo.
  */
 static void teste_consultar_pastos_so_da_propria_fazenda() {
+    DADO("o Pasto Fundo na fazenda 1 e o Pasto Alheio cadastrado pelo Gestor da fazenda 2");
     Roteiro r = comPastoFundo();
     r.trocarUsuario(GESTOR, 9, 2)
-     .cadastrarPasto("Pasto Alheio", "Longe", 80)
-     .consultarPastos()
+     .cadastrarPasto("Pasto Alheio", "Longe", 80);
+
+    QUANDO("o Gestor da fazenda 2 e depois o Funcionario da fazenda 1 consultam os pastos");
+    r.consultarPastos()
      .trocarUsuario(FUNCIONARIO, 5, 1)
      .consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("cada um ve so o pasto da propria fazenda");
     const std::string fazenda2 = aposPrompt(s, PROMPT_BUSCA, 0);
     EXIGE(s, ocorrencias(fazenda2, " | capacidade ") == 1);
     EXIGE(s, contem(fazenda2, "Pasto Alheio"));
@@ -734,9 +813,15 @@ static void teste_consultar_pastos_so_da_propria_fazenda() {
 
 /** @brief Fazenda sem pastos: a consulta mostra a mensagem de nenhum pasto encontrado. */
 static void teste_consultar_pastos_fazenda_sem_pastos() {
+    DADO("a fazenda 1 sem pastos e o Funcionario 5 logado");
     Roteiro r;
-    r.login(FUNCIONARIO, 5, 1).consultarPastos();
+    r.login(FUNCIONARIO, 5, 1);
+
+    QUANDO("ele consulta os pastos");
+    r.consultarPastos();
     const std::string s = r.executar();
+
+    ENTAO("aparece a mensagem de nenhum pasto encontrado");
     EXIGE(s, contem(aposPrompt(s, PROMPT_BUSCA), "(nenhum pasto encontrado)"));
 }
 
@@ -752,9 +837,12 @@ static void teste_consultar_pastos_fazenda_sem_pastos() {
  * pasto continua com a capacidade 250.
  */
 static void teste_editar_pasto() {
+    DADO("o Pasto Fundo (200) e o Pasto Brejo cadastrados na fazenda 1");
     Roteiro r = comPastoFundo();
-    r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120)
-     .editarPasto(1, "Pasto Fundo", "Divisa Norte", 250)  // ok (o proprio nome nao conta como repetido)
+    r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120);
+
+    QUANDO("o Gestor muda a capacidade do Pasto Fundo para 250 e tenta edicoes invalidas");
+    r.editarPasto(1, "Pasto Fundo", "Divisa Norte", 250)  // ok (o proprio nome nao conta como repetido)
      .editarPasto(1, "Pasto Fundo", "Divisa Norte", 0)    // capacidade 0
      .editarPasto(1, "Pasto Brejo", "Divisa Norte", 250)  // nome de outro pasto
      .editarPasto(1, "", "Divisa Norte", 250)             // nome vazio
@@ -763,6 +851,7 @@ static void teste_editar_pasto() {
      .consultarPastos("Pasto Fundo");
     const std::string s = r.executar();
 
+    ENTAO("a capacidade 250 e aceita, as cinco edicoes invalidas sao recusadas e o pasto fica com 250");
     EXIGE(s, resultados(s) == Resp({true, true, true, false, false, false, false, false}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
     EXIGE(s, ocorrencias(lista, " | capacidade ") == 1);
@@ -774,10 +863,14 @@ static void teste_editar_pasto() {
  *        o nome antigo some da consulta.
  */
 static void teste_editar_pasto_nome_e_localizacao() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Gestor o edita para Pasto Grande, em Divisa Sul, com 300, e consulta os pastos");
     r.editarPasto(1, "Pasto Grande", "Divisa Sul", 300).consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("o pasto 1 aparece com os dados novos e o nome antigo some");
     EXIGE(s, resultados(s) == Resp({true, true}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
     EXIGE(s, contem(lista, "[1] Pasto Grande | Divisa Sul | capacidade 300"));
@@ -791,12 +884,16 @@ static void teste_editar_pasto_nome_e_localizacao() {
  * O pasto continua com os dados originais.
  */
 static void teste_editar_pasto_de_outra_fazenda_e_funcionario() {
+    DADO("o Pasto Fundo (200) cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Gestor da fazenda 2 e o Funcionario da fazenda 1 tentam edita-lo");
     r.trocarUsuario(GESTOR, 9, 2).editarPasto(1, "Pasto Fundo", "Norte", 999)  // outra fazenda
      .trocarUsuario(FUNCIONARIO, 5, 1).editarPasto(1, "Pasto Fundo", "Divisa Norte", 300)  // sem permissao
      .consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("as duas edicoes sao recusadas e o pasto continua com os dados originais");
     EXIGE(s, resultados(s) == Resp({true, false, false}));
     EXIGE(s, contem(aposPrompt(s, PROMPT_BUSCA), "Pasto Fundo | Divisa Norte | capacidade 200"));
 }
@@ -812,16 +909,20 @@ static void teste_editar_pasto_de_outra_fazenda_e_funcionario() {
  * (sem contagens) e a recusa ao remover de novo e ao remover um id inexistente.
  */
 static void teste_remover_pasto() {
+    DADO("o Pasto Fundo, com uma contagem salva, e o Pasto Brejo, sem contagens");
     Roteiro r = comPastoFundo();
     r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120)
-     .contagemSalva("remocao.png", 185, 1, 185)  // contagem salva no Pasto Fundo
-     .removerPasto(1)                            // recusa: tem contagem
+     .contagemSalva("remocao.png", 185, 1, 185);  // contagem salva no Pasto Fundo
+
+    QUANDO("o Gestor tenta remover o Pasto Fundo, o Pasto Brejo duas vezes e um id inexistente");
+    r.removerPasto(1)                            // recusa: tem contagem
      .removerPasto(2)                            // ok: sem contagens
      .removerPasto(2)                            // recusa: ja foi removido
      .removerPasto(999)                          // recusa: nao existe
      .consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("so a primeira remocao do Pasto Brejo e aceita e o Pasto Fundo continua cadastrado");
     // cadastros, contar, salvar, e depois as quatro remocoes
     EXIGE(s, resultados(s) == Resp({true, true, true, true, false, true, false, false}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
@@ -835,22 +936,30 @@ static void teste_remover_pasto() {
  *        continua cadastrado.
  */
 static void teste_remover_pasto_sem_permissao_ou_de_outra_fazenda() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Funcionario da fazenda 1 e o Gestor da fazenda 2 tentam remove-lo");
     r.trocarUsuario(FUNCIONARIO, 5, 1).removerPasto(1)
      .trocarUsuario(GESTOR, 9, 2).removerPasto(1)
      .trocarUsuario(GESTOR, 1, 1).consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("as duas remocoes sao recusadas e o pasto continua cadastrado");
     EXIGE(s, resultados(s) == Resp({true, false, false}));
     EXIGE(s, contem(aposPrompt(s, PROMPT_BUSCA), "Pasto Fundo"));
 }
 
 /** @brief O Administrador remove pastos como o Gestor. */
 static void teste_remover_pasto_administrador() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Administrador 2 o remove e consulta os pastos");
     r.trocarUsuario(ADMINISTRADOR, 2, 1).removerPasto(1).consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("a remocao e aceita e a fazenda fica sem pastos");
     EXIGE(s, resultados(s) == Resp({true, true}));
     EXIGE(s, contem(aposPrompt(s, PROMPT_BUSCA), "(nenhum pasto encontrado)"));
 }
@@ -867,12 +976,16 @@ static void teste_remover_pasto_administrador() {
  * de até 30 segundos.
  */
 static void teste_contar_foto_principal() {
+    DADO("o Funcionario 5 logado e uma foto PNG 1920x1080");
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1)
-     .criarImagem(foto("vistoria_20261006_pasto1.png"), 1920, 1080)
-     .contar(foto("vistoria_20261006_pasto1.png"), 185);
+     .criarImagem(foto("vistoria_20261006_pasto1.png"), 1920, 1080);
+
+    QUANDO("ele envia a foto e o motor detecta 185 animais");
+    r.contar(foto("vistoria_20261006_pasto1.png"), 185);
     const std::string s = r.executar();
 
+    ENTAO("o sistema marca 185 animais, avisa que nada foi salvo e analisa em ate 30 segundos");
     EXIGE(s, resultados(s) == Resp({true}));
     EXIGE(s, contem(s, "Animais marcados: 185"));
     EXIGE(s, contem(s, "nada foi salvo ainda"));
@@ -885,6 +998,7 @@ static void teste_contar_foto_principal() {
  * As cinco fotos (a.jpg, b.jpeg, c.JPG, d.png e e.PNG) são aceitas.
  */
 static void teste_contar_formatos_aceitos() {
+    DADO("fotos a.jpg, b.jpeg, c.JPG, d.png e e.PNG e o Funcionario 5 logado");
     criarJPEG(foto("a.jpg"), 100, 100);
     criarJPEG(foto("b.jpeg"), 100, 100);
     criarJPEG(foto("c.JPG"), 100, 100);
@@ -892,14 +1006,17 @@ static void teste_contar_formatos_aceitos() {
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1)
      .criarImagem(foto("d.png"), 100, 100)
-     .criarImagem(foto("e.PNG"), 100, 100)
-     .contar(foto("a.jpg"), 10)
+     .criarImagem(foto("e.PNG"), 100, 100);
+
+    QUANDO("ele conta cada uma das cinco fotos");
+    r.contar(foto("a.jpg"), 10)
      .contar(foto("b.jpeg"), 10)
      .contar(foto("c.JPG"), 10)
      .contar(foto("d.png"), 10)
      .contar(foto("e.PNG"), 10);
     const std::string s = r.executar();
 
+    ENTAO("as cinco contagens sao aceitas");
     EXIGE(s, resultados(s) == Resp({true, true, true, true, true}));
 }
 
@@ -909,19 +1026,23 @@ static void teste_contar_formatos_aceitos() {
  * Pdf, bmp, gif e arquivo sem extensão são recusados e nenhuma contagem é mostrada.
  */
 static void teste_contar_formato_recusado() {
+    DADO("arquivos pdf, bmp, gif e sem extensao e o Funcionario 5 logado");
     criarTexto(foto("relatorio.pdf"), "%PDF-1.4");
     criarTexto(foto("foto.bmp"), "BM");
     criarTexto(foto("foto.gif"), "GIF89a");
     criarTexto(foto("semextensao"), "x");
 
     Roteiro r;
-    r.login(FUNCIONARIO, 5, 1)
-     .contar(foto("relatorio.pdf"), 185)
+    r.login(FUNCIONARIO, 5, 1);
+
+    QUANDO("ele tenta contar cada um deles");
+    r.contar(foto("relatorio.pdf"), 185)
      .contar(foto("foto.bmp"), 185)
      .contar(foto("foto.gif"), 185)
      .contar(foto("semextensao"), 185);
     const std::string s = r.executar();
 
+    ENTAO("os quatro sao recusados e nenhuma contagem e mostrada");
     EXIGE(s, resultados(s) == Resp({false, false, false, false}));
     EXIGE(s, !contem(s, "Animais marcados"));
 }
@@ -933,19 +1054,23 @@ static void teste_contar_formato_recusado() {
  * pasta com nome terminado em png.
  */
 static void teste_contar_arquivo_inexistente_ou_invalido() {
+    DADO("um .png que nao e imagem, um .png vazio, uma pasta pasta.png e o Funcionario 5 logado");
     criarTexto(foto("falso.png"), "isto nao e uma imagem");
     criarTexto(foto("vazio.png"), "");
     fs::create_directories(pasta() / "pasta.png");  // uma pasta nao e uma imagem
 
     Roteiro r;
-    r.login(FUNCIONARIO, 5, 1)
-     .contar(foto("nao_existe.png"), 185)
+    r.login(FUNCIONARIO, 5, 1);
+
+    QUANDO("ele tenta contar um arquivo inexistente, um caminho vazio e esses tres arquivos");
+    r.contar(foto("nao_existe.png"), 185)
      .contar("", 185)
      .contar(foto("falso.png"), 185)
      .contar(foto("vazio.png"), 185)
      .contar(foto("pasta.png"), 185);
     const std::string s = r.executar();
 
+    ENTAO("as cinco tentativas sao recusadas e nenhuma contagem e mostrada");
     EXIGE(s, resultados(s) == Resp({false, false, false, false, false}));
     EXIGE(s, !contem(s, "Animais marcados"));
 }
@@ -956,44 +1081,57 @@ static void teste_contar_arquivo_inexistente_ou_invalido() {
  * Recusa largura 3841, altura 2161 e imagem 8K; só as duas primeiras contagens são aceitas.
  */
 static void teste_contar_limite_4k() {
+    DADO("fotos 3840x2160, 2160x3840, 3841x2160, 3840x2161 e 7680x4320 e o Funcionario 5 logado");
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1)
      .criarImagem(foto("uhd.png"), 3840, 2160)
      .criarImagem(foto("retrato.png"), 2160, 3840)
      .criarImagem(foto("largura.png"), 3841, 2160)
      .criarImagem(foto("altura.png"), 3840, 2161)
-     .criarImagem(foto("8k.png"), 7680, 4320)
-     .contar(foto("uhd.png"), 10)
+     .criarImagem(foto("8k.png"), 7680, 4320);
+
+    QUANDO("ele conta cada uma das cinco fotos");
+    r.contar(foto("uhd.png"), 10)
      .contar(foto("retrato.png"), 10)
      .contar(foto("largura.png"), 10)
      .contar(foto("altura.png"), 10)
      .contar(foto("8k.png"), 10);
     const std::string s = r.executar();
 
+    ENTAO("so as duas fotos dentro do limite de 4K sao contadas");
     EXIGE(s, resultados(s) == Resp({true, true, false, false, false}));
     EXIGE(s, ocorrencias(s, "Animais marcados: 10") == 2);
 }
 
 /** @brief Cenário 3 de 4.2: pasto sem animais mostra total 0, um resultado válido. */
 static void teste_contar_foto_sem_animais() {
+    DADO("o Funcionario 5 logado e uma foto de um pasto vazio");
     Roteiro r;
     r.login(FUNCIONARIO, 5, 1)
-     .criarImagem(foto("vazio_pasto.png"), 640, 480)
-     .contar(foto("vazio_pasto.png"), 0);
+     .criarImagem(foto("vazio_pasto.png"), 640, 480);
+
+    QUANDO("ele conta a foto e o motor nao detecta nenhum animal");
+    r.contar(foto("vazio_pasto.png"), 0);
     const std::string s = r.executar();
 
+    ENTAO("a contagem e aceita com total 0");
     EXIGE(s, resultados(s) == Resp({true}));
     EXIGE(s, contem(s, "Animais marcados: 0"));
 }
 
 /** @brief Funcionário, Gestor e Administrador podem contar o gado (40, 41 e 42 animais). */
 static void teste_contar_todos_os_perfis() {
+    DADO("o Funcionario 5 logado e uma foto 800x600");
     Roteiro r;
-    r.login(FUNCIONARIO, 5, 1).criarImagem(foto("perfis.png"), 800, 600).contar(foto("perfis.png"), 40)
+    r.login(FUNCIONARIO, 5, 1).criarImagem(foto("perfis.png"), 800, 600);
+
+    QUANDO("o Funcionario, o Gestor e o Administrador contam a foto (40, 41 e 42 animais)");
+    r.contar(foto("perfis.png"), 40)
      .trocarUsuario(GESTOR, 1, 1).contar(foto("perfis.png"), 41)
      .trocarUsuario(ADMINISTRADOR, 2, 1).contar(foto("perfis.png"), 42);
     const std::string s = r.executar();
 
+    ENTAO("as tres contagens sao aceitas com os totais de cada um");
     EXIGE(s, resultados(s) == Resp({true, true, true}));
     EXIGE(s, contem(s, "Animais marcados: 40"));
     EXIGE(s, contem(s, "Animais marcados: 41"));
@@ -1007,15 +1145,19 @@ static void teste_contar_todos_os_perfis() {
  * continua com 185 calculados.
  */
 static void teste_contar_recusa_preserva_contagem_anterior() {
+    DADO("o Pasto Fundo cadastrado, uma foto valida e um pdf");
     criarTexto(foto("relatorio2.pdf"), "%PDF-1.4");
 
     Roteiro r = comPastoFundo();
-    r.criarImagem(foto("boa.png"), 800, 600)
-     .contar(foto("boa.png"), 185)
+    r.criarImagem(foto("boa.png"), 800, 600);
+
+    QUANDO("o Gestor conta a foto (185), tenta contar o pdf e salva a contagem");
+    r.contar(foto("boa.png"), 185)
      .contar(foto("relatorio2.pdf"), 50)  // recusada
      .salvar(1, 185);
     const std::string s = r.executar();
 
+    ENTAO("o pdf e recusado e o registro salvo continua com 185 calculados");
     EXIGE(s, resultados(s) == Resp({true, true, false, true}));
     EXIGE(s, contem(s, "Registro 1 salvo: calculado 185, confirmado 185"));
 }
@@ -1030,13 +1172,17 @@ static void teste_contar_recusa_preserva_contagem_anterior() {
  * Confere o registro salvo e que o histórico do Gestor mostra operador, pasto, totais e foto.
  */
 static void teste_salvar_contagem_principal() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Funcionario 5 conta 185 animais, salva com 185 confirmados e o Gestor consulta o historico");
     r.trocarUsuario(FUNCIONARIO, 5, 1)
      .contagemSalva("vistoria_20261006_pasto1.png", 185, 1, 185)
      .trocarUsuario(GESTOR, 1, 1)
      .historico(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o registro 1 e salvo, a foto marcada existe e o historico mostra operador, pasto, totais e foto");
     EXIGE(s, resultados(s) == Resp({true, true, true}));
     EXIGE(s, contem(s, "Cancelado") == false);
     EXIGE(s, contem(s, "Registro 1 salvo: calculado 185, confirmado 185"));
@@ -1054,10 +1200,14 @@ static void teste_salvar_contagem_principal() {
  * O sistema contou 180, o usuário confirma 200 e o registro guarda os dois valores.
  */
 static void teste_salvar_contagem_com_correcao() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Gestor conta 180 animais e salva corrigindo para 200");
     r.contagemSalva("correcao.png", 180, 1, 200);
     const std::string s = r.executar();
 
+    ENTAO("o registro guarda os dois valores: 180 calculados e 200 confirmados");
     EXIGE(s, resultados(s) == Resp({true, true, true}));
     EXIGE(s, contem(s, "Registro 1 salvo: calculado 180, confirmado 200"));
 }
@@ -1069,12 +1219,15 @@ static void teste_salvar_contagem_com_correcao() {
  * histórico continua vazio e que as recusas não impedem a remoção do pasto.
  */
 static void teste_salvar_contagem_recusas() {
+    DADO("o Pasto Fundo na fazenda 1, o Pasto Alheio na fazenda 2 e uma contagem de 185 do Funcionario 5");
     Roteiro r = comPastoFundo();
     r.trocarUsuario(GESTOR, 9, 2).cadastrarPasto("Pasto Alheio", "Longe", 80)   // pasto 2, da fazenda 2
      .trocarUsuario(FUNCIONARIO, 5, 1)
      .criarImagem(foto("recusas.png"), 800, 600)
-     .contar(foto("recusas.png"), 185)
-     .salvar(999, 185)   // pasto inexistente
+     .contar(foto("recusas.png"), 185);
+
+    QUANDO("ele tenta salvar num pasto inexistente, num pasto de outra fazenda e com total negativo");
+    r.salvar(999, 185)   // pasto inexistente
      .salvar(2, 185)     // pasto de outra fazenda
      .salvar(1, -1)      // total negativo
      .trocarUsuario(GESTOR, 1, 1)
@@ -1082,6 +1235,7 @@ static void teste_salvar_contagem_recusas() {
      .removerPasto(1);   // recusas nao bloqueiam a remocao do pasto
     const std::string s = r.executar();
 
+    ENTAO("os tres salvamentos sao recusados, o historico fica vazio e o pasto ainda pode ser removido");
     EXIGE(s, resultados(s) == Resp({true, true, true, false, false, false, true}));
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), "(nenhuma contagem encontrada ou sem permissao)"));
 }
@@ -1096,16 +1250,20 @@ static void teste_salvar_contagem_recusas() {
  * número de registro.
  */
 static void teste_salvar_contagem_acima_da_capacidade() {
+    DADO("o Pasto Fundo (capacidade 200) e uma contagem de 180 animais do Funcionario 5");
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
      .criarImagem(foto("acima.png"), 800, 600)
-     .contar(foto("acima.png"), 180)
-     .salvar(1, 201)      // acima da capacidade (200)
+     .contar(foto("acima.png"), 180);
+
+    QUANDO("ele confirma 201 animais (acima da capacidade)");
+    r.salvar(1, 201)      // acima da capacidade (200)
      .trocarUsuario(GESTOR, 1, 1)
      .historico(TODO_PERIODO)
      .removerPasto(1);    // a recusa nao marcou o pasto com contagem
     const std::string s = r.executar();
 
+    ENTAO("o salvamento e recusado, o historico fica vazio e o pasto pode ser removido");
     EXIGE(s, resultados(s) == Resp({true, true, false, true}));
     EXIGE(s, contem(s, "Registro 1 salvo") == false);
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), "(nenhuma contagem encontrada ou sem permissao)"));
@@ -1118,16 +1276,20 @@ static void teste_salvar_contagem_acima_da_capacidade() {
  * O histórico do Gestor mostra um único registro, com 180 calculados e 200 confirmados.
  */
 static void teste_salvar_contagem_igual_a_capacidade() {
+    DADO("o Pasto Fundo (capacidade 200) e uma contagem de 180 animais do Funcionario 5");
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
      .criarImagem(foto("limite.png"), 800, 600)
-     .contar(foto("limite.png"), 180)
-     .salvar(1, 201)      // recusado: acima da capacidade
+     .contar(foto("limite.png"), 180);
+
+    QUANDO("ele confirma 201 (recusado) e depois 200, e o Gestor consulta o historico");
+    r.salvar(1, 201)      // recusado: acima da capacidade
      .salvar(1, 200)      // aceito: igual a capacidade
      .trocarUsuario(GESTOR, 1, 1)
      .historico(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o total igual a capacidade e aceito e o historico mostra um unico registro 180/200");
     EXIGE(s, resultados(s) == Resp({true, true, false, true}));
     EXIGE(s, contem(s, "Registro 1 salvo: calculado 180, confirmado 200"));
     const std::string hist = aposPrompt(s, PROMPT_FUNC);
@@ -1140,13 +1302,17 @@ static void teste_salvar_contagem_igual_a_capacidade() {
  *        vazio.
  */
 static void teste_salvar_contagem_cancelada() {
+    DADO("o Pasto Fundo cadastrado e uma contagem de 185 animais");
     Roteiro r = comPastoFundo();
     r.criarImagem(foto("cancelar.png"), 800, 600)
-     .contar(foto("cancelar.png"), 185)
-     .salvar(1, 185, false)
+     .contar(foto("cancelar.png"), 185);
+
+    QUANDO("o Gestor responde nao na confirmacao do salvamento e consulta o historico");
+    r.salvar(1, 185, false)
      .historico(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o sistema avisa que nada foi salvo e o historico fica vazio");
     EXIGE(s, resultados(s) == Resp({true, true}));  // so o cadastro e a contagem
     EXIGE(s, contem(s, "Cancelado. Nada foi salvo."));
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), "(nenhuma contagem encontrada ou sem permissao)"));
@@ -1157,20 +1323,28 @@ static void teste_salvar_contagem_cancelada() {
  *        pergunta mais nada.
  */
 static void teste_salvar_sem_ter_contado() {
+    DADO("o Pasto Fundo cadastrado e nenhuma contagem feita");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Gestor escolhe salvar a contagem");
     r.salvarSemContagem();
     const std::string s = r.executar();
 
+    ENTAO("o sistema avisa que nao ha contagem para salvar e nao pergunta mais nada");
     EXIGE(s, contem(s, "Nenhuma contagem para salvar. Conte uma foto primeiro."));
     EXIGE(s, resultados(s) == Resp({true}));
 }
 
 /** @brief Foto sem animais: o total 0 é válido e pode ser salvo (calculado 0 e confirmado 0). */
 static void teste_salvar_contagem_zero() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Gestor conta uma foto sem animais e salva com 0 confirmados");
     r.contagemSalva("zero.png", 0, 1, 0);
     const std::string s = r.executar();
 
+    ENTAO("o registro e salvo com calculado 0 e confirmado 0");
     EXIGE(s, resultados(s) == Resp({true, true, true}));
     EXIGE(s, contem(s, "Registro 1 salvo: calculado 0, confirmado 0"));
 }
@@ -1181,13 +1355,17 @@ static void teste_salvar_contagem_zero() {
  * O operador registrado no histórico é quem está logado (ids 1 e 2).
  */
 static void teste_salvar_gestor_e_administrador() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Gestor 1 salva 10/10, o Administrador 2 salva 20/20 e consulta o historico");
     r.contagemSalva("g.png", 10, 1, 10)
      .trocarUsuario(ADMINISTRADOR, 2, 1)
      .contagemSalva("a.png", 20, 1, 20)
      .historico(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("os dois registros aparecem, cada um com o operador que estava logado");
     EXIGE(s, resultados(s) == Resp({true, true, true, true, true}));
     const std::string hist = aposPrompt(s, PROMPT_FUNC);
     EXIGE(s, contem(hist, "| operador 1 | pasto 1 | calculado 10 | confirmado 10 |"));
@@ -1204,15 +1382,19 @@ static void teste_salvar_gestor_e_administrador() {
  * O Gestor vê os dois registros do Funcionário 5 no histórico e o erro mostrado é 5%.
  */
 static void teste_historico_e_erro_principal() {
+    DADO("o Pasto Fundo com as contagens 185/185 e 180/200 salvas pelo Funcionario 5");
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
      .contagemSalva("a.png", 185, 1, 185)
-     .contagemSalva("b.png", 180, 1, 200)
-     .trocarUsuario(GESTOR, 1, 1)
+     .contagemSalva("b.png", 180, 1, 200);
+
+    QUANDO("o Gestor consulta o historico e o erro da contagem");
+    r.trocarUsuario(GESTOR, 1, 1)
      .historico(TODO_PERIODO)
      .erro(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o historico mostra os dois registros e o erro medio e 5%");
     const std::string hist = aposPrompt(s, PROMPT_FUNC, 0);
     EXIGE(s, ocorrencias(hist, "| operador 5 |") == 2);
     EXIGE(s, contem(hist, "calculado 185 | confirmado 185"));
@@ -1227,13 +1409,17 @@ static void teste_historico_e_erro_principal() {
  * O histórico vem vazio e o erro não é calculado.
  */
 static void teste_historico_funcionario_nao_consulta() {
+    DADO("o Pasto Fundo com uma contagem salva pelo Funcionario 5");
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
-     .contagemSalva("a.png", 185, 1, 185)
-     .historico(TODO_PERIODO)
+     .contagemSalva("a.png", 185, 1, 185);
+
+    QUANDO("o proprio Funcionario consulta o historico e o erro");
+    r.historico(TODO_PERIODO)
      .erro(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o historico vem vazio e o erro nao e calculado");
     const std::string hist = aposPrompt(s, PROMPT_FUNC, 0);
     EXIGE(s, contem(hist, "(nenhuma contagem encontrada ou sem permissao)"));
     EXIGE(s, ocorrencias(hist, "| operador") == 0);
@@ -1245,22 +1431,31 @@ static void teste_historico_funcionario_nao_consulta() {
  *        não é calculado.
  */
 static void teste_historico_periodo_sem_contagens() {
+    DADO("o Pasto Fundo com uma contagem salva hoje");
     Roteiro r = comPastoFundo();
-    r.contagemSalva("a.png", 185, 1, 185)
-     .historico(ANO_2020)
+    r.contagemSalva("a.png", 185, 1, 185);
+
+    QUANDO("o Gestor consulta o historico e o erro do ano de 2020");
+    r.historico(ANO_2020)
      .erro(ANO_2020);
     const std::string s = r.executar();
 
+    ENTAO("a lista vem vazia e o erro nao e calculado");
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 0), "(nenhuma contagem encontrada ou sem permissao)"));
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Nao foi possivel calcular"));
 }
 
 /** @brief Fazenda sem nenhuma contagem salva: histórico vazio e erro não calculado. */
 static void teste_historico_sem_nenhuma_contagem() {
+    DADO("a fazenda 1 sem nenhuma contagem salva e o Gestor 1 logado");
     Roteiro r;
-    r.login(GESTOR, 1, 1).historico(TODO_PERIODO).erro(TODO_PERIODO);
+    r.login(GESTOR, 1, 1);
+
+    QUANDO("ele consulta o historico e o erro");
+    r.historico(TODO_PERIODO).erro(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o historico vem vazio e o erro nao e calculado");
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 0), "(nenhuma contagem encontrada ou sem permissao)"));
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Nao foi possivel calcular"));
 }
@@ -1270,14 +1465,18 @@ static void teste_historico_sem_nenhuma_contagem() {
  *        5%).
  */
 static void teste_historico_administrador() {
+    DADO("o Pasto Fundo com as contagens 185/185 e 180/200 salvas pelo Gestor 1");
     Roteiro r = comPastoFundo();
     r.contagemSalva("a.png", 185, 1, 185)
-     .contagemSalva("b.png", 180, 1, 200)
-     .trocarUsuario(ADMINISTRADOR, 2, 1)
+     .contagemSalva("b.png", 180, 1, 200);
+
+    QUANDO("o Administrador 2 consulta o historico e o erro");
+    r.trocarUsuario(ADMINISTRADOR, 2, 1)
      .historico(TODO_PERIODO)
      .erro(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("ele ve os dois registros e o erro medio de 5%");
     EXIGE(s, ocorrencias(aposPrompt(s, PROMPT_FUNC, 0), "| operador 1 |") == 2);
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Erro medio da contagem: 5%"));
 }
@@ -1288,14 +1487,18 @@ static void teste_historico_administrador() {
  * O Gestor da fazenda 2 não enxerga a contagem da fazenda 1 e o erro não é calculado.
  */
 static void teste_historico_isolado_por_fazenda() {
+    DADO("uma contagem salva na fazenda 1 pelo Funcionario 5");
     Roteiro r = comPastoFundo();
     r.trocarUsuario(FUNCIONARIO, 5, 1)
-     .contagemSalva("a.png", 185, 1, 185)
-     .trocarUsuario(GESTOR, 9, 2)
+     .contagemSalva("a.png", 185, 1, 185);
+
+    QUANDO("o Gestor da fazenda 2 consulta o historico e o erro");
+    r.trocarUsuario(GESTOR, 9, 2)
      .historico(TODO_PERIODO)
      .erro(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("ele nao enxerga a contagem da fazenda 1 e o erro nao e calculado");
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 0), "(nenhuma contagem encontrada ou sem permissao)"));
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Nao foi possivel calcular"));
 }
@@ -1308,19 +1511,23 @@ static void teste_historico_isolado_por_fazenda() {
  * com funcionário 5).
  */
 static void teste_historico_filtros_por_pasto_e_funcionario() {
+    DADO("uma contagem do operador 5 no pasto 1 e uma do operador 1 no pasto 2");
     Roteiro r = comPastoFundo();
     r.cadastrarPasto("Pasto Brejo", "Rio Sul", 120)           // pasto 2
      .trocarUsuario(FUNCIONARIO, 5, 1)
      .contagemSalva("f.png", 185, 1, 185)                     // operador 5, pasto 1
      .trocarUsuario(GESTOR, 1, 1)
-     .contagemSalva("g.png", 90, 2, 90)                       // operador 1, pasto 2
-     .historico(TODO_PERIODO)        // 0: todos
+     .contagemSalva("g.png", 90, 2, 90);                      // operador 1, pasto 2
+
+    QUANDO("o Gestor consulta sem filtro, so o pasto 2, so o funcionario 5, os dois juntos e pasto 2 com funcionario 5");
+    r.historico(TODO_PERIODO)        // 0: todos
      .historico(TODO_PERIODO, 2, 0)  // 1: so o pasto 2
      .historico(TODO_PERIODO, 0, 5)  // 2: so o funcionario 5
      .historico(TODO_PERIODO, 1, 5)  // 3: pasto 1 e funcionario 5
      .historico(TODO_PERIODO, 2, 5); // 4: nenhum
     const std::string s = r.executar();
 
+    ENTAO("cada filtro mostra so os registros que combinam, e a ultima consulta vem vazia");
     EXIGE(s, ocorrencias(aposPrompt(s, PROMPT_FUNC, 0), "| operador") == 2);
 
     const std::string doPasto2 = aposPrompt(s, PROMPT_FUNC, 1);
@@ -1340,12 +1547,16 @@ static void teste_historico_filtros_por_pasto_e_funcionario() {
  *        média é 10%.
  */
 static void teste_erro_diferenca_absoluta() {
+    DADO("as contagens 220/200 e 180/200 salvas no Pasto Fundo");
     Roteiro r = comPastoFundo();
     r.contagemSalva("a.png", 220, 1, 200)
-     .contagemSalva("b.png", 180, 1, 200)
-     .erro(TODO_PERIODO);
+     .contagemSalva("b.png", 180, 1, 200);
+
+    QUANDO("o Gestor consulta o erro da contagem");
+    r.erro(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o erro medio e 10%, contando a diferenca nos dois sentidos");
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), ">> Erro medio da contagem: 10%"));
 }
 
@@ -1356,23 +1567,32 @@ static void teste_erro_diferenca_absoluta() {
  * Não dá para dividir por zero; o erro médio considera só a contagem 180/200 (10%).
  */
 static void teste_erro_ignora_confirmado_zero() {
+    DADO("as contagens 3/0 e 180/200 salvas no Pasto Fundo");
     Roteiro r = comPastoFundo();
     r.contagemSalva("a.png", 3, 1, 0)
-     .contagemSalva("b.png", 180, 1, 200)
-     .historico(TODO_PERIODO)
+     .contagemSalva("b.png", 180, 1, 200);
+
+    QUANDO("o Gestor consulta o historico e o erro");
+    r.historico(TODO_PERIODO)
      .erro(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("as duas aparecem no historico e o erro considera so a 180/200 (10%)");
     EXIGE(s, ocorrencias(aposPrompt(s, PROMPT_FUNC, 0), "| operador") == 2);
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC, 1), ">> Erro medio da contagem: 10%"));
 }
 
 /** @brief Se todas as contagens têm total confirmado 0, o erro não pode ser calculado. */
 static void teste_erro_so_com_confirmado_zero() {
+    DADO("so a contagem 0/0 salva no Pasto Fundo");
     Roteiro r = comPastoFundo();
-    r.contagemSalva("a.png", 0, 1, 0).erro(TODO_PERIODO);
+    r.contagemSalva("a.png", 0, 1, 0);
+
+    QUANDO("o Gestor consulta o erro");
+    r.erro(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o erro nao pode ser calculado");
     EXIGE(s, contem(aposPrompt(s, PROMPT_FUNC), ">> Nao foi possivel calcular"));
 }
 
@@ -1388,9 +1608,12 @@ static void teste_erro_so_com_confirmado_zero() {
  * ele tem contagem.
  */
 static void teste_fluxo_completo() {
+    DADO("um banco novo e o Gestor 1 da fazenda 1");
     Roteiro r;
-    r.login(GESTOR, 1, 1)
-     .cadastrarPasto("Pasto Fundo", "Divisa Norte", 200)     // 1) cadastra
+    r.login(GESTOR, 1, 1);
+
+    QUANDO("o Gestor cadastra o pasto, o Funcionario conta uma foto 4K e salva, e o Gestor consulta, mede o erro e tenta remover o pasto");
+    r.cadastrarPasto("Pasto Fundo", "Divisa Norte", 200)     // 1) cadastra
      .trocarUsuario(FUNCIONARIO, 5, 1)
      .consultarPastos("Pasto Fundo")                         // 2) escolhe o pasto
      .criarImagem(foto("fluxo.png"), 3840, 2160)
@@ -1402,6 +1625,7 @@ static void teste_fluxo_completo() {
      .removerPasto(1);                                       // 7) pasto com contagem nao sai
     const std::string s = r.executar();
 
+    ENTAO("cada passo mostra o resultado esperado, o erro e 0% e o pasto com contagem nao e removido");
     EXIGE(s, resultados(s) == Resp({true, true, true, false}));
     EXIGE(s, contem(aposPrompt(s, PROMPT_BUSCA), "[1] Pasto Fundo"));
     EXIGE(s, contem(s, "Animais marcados: 185"));
@@ -1416,15 +1640,19 @@ static void teste_fluxo_completo() {
  * Os cadastros repetido, sem capacidade e incompleto são recusados e sobra um único pasto.
  */
 static void teste_indicador_pastos_cadastrados_corretamente() {
+    DADO("um banco novo e o Gestor 1 da fazenda 1");
     Roteiro r;
-    r.login(GESTOR, 1, 1)
-     .cadastrarPasto("Pasto A", "Norte", 100)
+    r.login(GESTOR, 1, 1);
+
+    QUANDO("ele cadastra o Pasto A e tenta um repetido, um sem capacidade e um incompleto");
+    r.cadastrarPasto("Pasto A", "Norte", 100)
      .cadastrarPasto("Pasto A", "Sul", 100)   // repetido
      .cadastrarPasto("Pasto B", "Sul", 0)     // sem capacidade
      .cadastrarPasto("Pasto C", "", 50)       // incompleto
      .consultarPastos();
     const std::string s = r.executar();
 
+    ENTAO("so o Pasto A e aceito e ele e o unico pasto");
     EXIGE(s, resultados(s) == Resp({true, false, false, false}));
     EXIGE(s, ocorrencias(aposPrompt(s, PROMPT_BUSCA), " | capacidade ") == 1);
 }
@@ -1437,13 +1665,17 @@ static void teste_indicador_pastos_cadastrados_corretamente() {
  * caminho da foto.
  */
 static void teste_indicador_contagem_registrada_por_completo() {
+    DADO("o Pasto Fundo cadastrado na fazenda 1");
     Roteiro r = comPastoFundo();
+
+    QUANDO("o Funcionario 5 salva uma contagem 180/200 e o Gestor consulta o historico");
     r.trocarUsuario(FUNCIONARIO, 5, 1)
      .contagemSalva("completo.png", 180, 1, 200)
      .trocarUsuario(GESTOR, 1, 1)
      .historico(TODO_PERIODO);
     const std::string s = r.executar();
 
+    ENTAO("o registro traz id, data e hora, operador, pasto, totais e a foto marcada, que existe em disco");
     const std::string hist = aposPrompt(s, PROMPT_FUNC);
     EXIGE(s, contem(hist, "[1] "));                                   // identificador
     EXIGE(s, contem(hist, "/") && contem(hist, ":"));                 // data (dd/mm/aaaa) e hora (hh:mm:ss)
@@ -1469,15 +1701,18 @@ static void teste_indicador_contagem_registrada_por_completo() {
  * continua sendo o único e que mantém o id 1.
  */
 static void teste_persistencia_pasto_entre_execucoes() {
+    DADO("um banco temporario vazio e o Gestor 1 que cadastra o Pasto Fundo e sai do app");
     Roteiro primeira;
     primeira.login(GESTOR, 1, 1).cadastrarPasto("Pasto Fundo", "Divisa Norte", 200);
     const std::string s1 = primeira.executar();
     EXIGE(s1, resultados(s1) == Resp({true}));
 
+    QUANDO("o app e aberto de novo com o mesmo banco e o Gestor consulta os pastos");
     Roteiro segunda;
     segunda.login(GESTOR, 1, 1).consultarPastos();
     const std::string s2 = segunda.executar();
 
+    ENTAO("a consulta mostra o Pasto Fundo, unico e com o id 1");
     const std::string lista = aposPrompt(s2, PROMPT_BUSCA);
     EXIGE(s2, contem(lista, "[1] Pasto Fundo | Divisa Norte | capacidade 200"));
     EXIGE(s2, ocorrencias(lista, " | capacidade ") == 1);
@@ -1511,9 +1746,12 @@ static Roteiro cadastroDePastosGrandes() {
  * Fazenda X, e não de outra validação do cadastro.
  */
 static void teste_fazendax_regra_de_pasto_recusa_capacidade_acima_de_500() {
+    DADO("a Fazenda X, com a regra de pasto de no maximo 500 animais");
+    QUANDO("o Gestor tenta cadastrar o Pasto Grande (600) e o Pasto Limite (500) e consulta os pastos");
     Roteiro r = cadastroDePastosGrandes();
     const std::string s = r.executar("fazendaX");
 
+    ENTAO("o Pasto Grande e recusado e so o Pasto Limite e cadastrado");
     EXIGE(s, resultados(s) == Resp({false, true}));
     EXIGE(s, contem(s, ">> RECUSADO:"));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
@@ -1530,9 +1768,12 @@ static void teste_fazendax_regra_de_pasto_recusa_capacidade_acima_de_500() {
  * das regras registradas pela composição de cada um, sem mudar as DLLs.
  */
 static void teste_fazendax_app_aceita_o_mesmo_cadastro() {
+    DADO("o app, sem a regra de pasto da Fazenda X");
+    QUANDO("o Gestor faz o mesmo cadastro do Pasto Grande (600) e do Pasto Limite (500)");
     Roteiro r = cadastroDePastosGrandes();
     const std::string s = r.executar("app");
 
+    ENTAO("os dois pastos sao aceitos e aparecem na consulta");
     EXIGE(s, resultados(s) == Resp({true, true}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
     EXIGE(s, contem(lista, "[1] Pasto Grande | Norte | capacidade 600"));
@@ -1566,9 +1807,12 @@ static Roteiro cadastroDeNomesCurtos() {
  * dois (teste_fazendax_app_aceita_nome_curto).
  */
 static void teste_fazendax_composto_recusa_nome_com_menos_de_3_letras() {
+    DADO("a Fazenda X, com as regras de pasto agrupadas num composto (capacidade e nome de ao menos 3 letras)");
+    QUANDO("o Gestor tenta cadastrar o pasto P1 e o pasto Ipe, ambos com 100, e consulta os pastos");
     Roteiro r = cadastroDeNomesCurtos();
     const std::string s = r.executar("fazendaX");
 
+    ENTAO("o P1 e recusado e so o Ipe e cadastrado");
     EXIGE(s, resultados(s) == Resp({false, true}));
     EXIGE(s, contem(s, ">> RECUSADO:"));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
@@ -1582,9 +1826,12 @@ static void teste_fazendax_composto_recusa_nome_com_menos_de_3_letras() {
  *        cadastro ("P1" e "Ipe"), ENTÃO os dois pastos são aceitos e aparecem na consulta.
  */
 static void teste_fazendax_app_aceita_nome_curto() {
+    DADO("o app, sem as regras de pasto da Fazenda X");
+    QUANDO("o Gestor faz o mesmo cadastro do P1 e do Ipe");
     Roteiro r = cadastroDeNomesCurtos();
     const std::string s = r.executar("app");
 
+    ENTAO("os dois pastos sao aceitos e aparecem na consulta");
     EXIGE(s, resultados(s) == Resp({true, true}));
     const std::string lista = aposPrompt(s, PROMPT_BUSCA);
     EXIGE(s, contem(lista, "[1] P1 | Norte | capacidade 100"));
